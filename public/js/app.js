@@ -412,7 +412,8 @@ async function saveOne(c, out) {
     const f = await cardFile(c);
     const r = await saveFile(f, f.name);
     if (r === 'manual') { out(''); ready('Your card is ready', [f], { preview: imgPreview(f) }); }
-    else out(r === 'saved' ? 'Saved. Send it to the group.' : 'Save cancelled.');
+    // iPhones put downloads in Files, not Photos, so say where it went and how to get it into Photos.
+    else out(r === 'saved' ? (isIOS && shareCapable ? 'Saved to Files, in Downloads. For Photos, tap Share this card, then Save Image.' : 'Saved. Send it to the group.') : 'Save cancelled.');
     track('save');
   } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
 }
@@ -441,8 +442,10 @@ $('step1done').onclick = () => {
 $('step3done').onclick = () => { finishStep3(); $('step4').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); };
 $('share').onclick = () => afterStep3(() => shareOne(CARDS[cur], sstatus));
 $('save').onclick = () => afterStep3(() => saveOne(CARDS[cur], sstatus));
-$('pshare').onclick = () => { pPause(true); shareOne(CARDS[pi], () => {}); };
-$('psave').onclick = () => { pPause(true); saveOne(CARDS[pi], () => {}); };
+// In the fullscreen player too, step 3 comes first: if it isn't done, close the player and ask.
+const fromPlayer = run => { pPause(true); const c = CARDS[pi]; if (state.step3Done || state.sample) return run(c); closePlayer(); afterStep3(() => run(c)); };
+$('pshare').onclick = () => fromPlayer(c => shareOne(c, () => {}));
+$('psave').onclick = () => fromPlayer(c => saveOne(c, sstatus));
 $('saveall').onclick = () => afterStep3(saveAll);
 async function saveAll() {
   try {
