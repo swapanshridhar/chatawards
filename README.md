@@ -135,6 +135,8 @@ Roughly in order of how much they matter.
 
 Chat Awards was built and shipped by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)) as a privacy-first consumer product, built and launched inside the few weeks of "Wrapped" season.
 
+Built by Swapan Shridhar, with Claude Code as a coding assistant. He set the direction and made the calls on product, tone and privacy; much of the code was written under his direction.
+
 What is worth a look if you are reading this as engineering rather than as a toy:
 
 - **The privacy claim is enforced, not asserted.** The site is served with `Content-Security-Policy: connect-src 'self'`, so the browser itself refuses any connection to another address. It is checkable from the response headers in seconds, and it is why the whole thing still works in airplane mode.
