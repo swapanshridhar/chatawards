@@ -37,7 +37,8 @@ const social = mine.length ? `<span class="me">${mine.join('')}</span>` : '';
 const brand = brandInstagram
   ? `<p class="follow"><a class="btn sm" href="https://www.instagram.com/${esc(brandInstagram)}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a></p><p class="small">Posting your cards? Tag @${esc(brandInstagram)}.</p>`
   : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
-const byline = author ? `Made with ❤️ by <b>${esc(author)}</b>` : 'Made with ❤️';
+// User first (the group is the star), and "built" so the author is clearly the builder.
+const byline = author ? `Starring your group. Built with ❤️ by <b>${esc(author)}</b>` : 'Starring your group. Built with ❤️';
 
 const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
 for (const f of files) {
@@ -45,7 +46,7 @@ for (const f of files) {
   s = s.split(cfg.url).join(url).split(cfg.contact).join(contact).split(`host: '${oldHost}'`).join(`host: '${newHost}'`);
   s = s.replace(/<!-- social:start -->[\s\S]*?<!-- social:end -->/g, `<!-- social:start -->${social}<!-- social:end -->`);
   s = s.replace(/<!-- brand:start -->[\s\S]*?<!-- brand:end -->/g, `<!-- brand:start -->${brand}<!-- brand:end -->`);
-  s = s.replace(/Made with ❤️(?: by <b>[^<]*<\/b>)?/g, byline);
+  s = s.replace(/(?:Starring your group\. Built|Made) with ❤️(?: by <b>[^<]*<\/b>)?/g, byline);
   s = s.replace(/instagram: '[^']*'/, `instagram: '${brandInstagram}'`);
   if (display) s = s.replace(/display: '[^']*'/, `display: '${display}'`);
   await writeFile(root + f, s);
