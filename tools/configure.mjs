@@ -1,0 +1,50 @@
+// Points the site at your domain, contact address and links, everywhere they appear.
+// Usage:
+//   npm run configure -- --url https://your-domain.com --contact hello@your-domain.com --display YourDomain.com
+//   npm run configure -- --github https://github.com/you/chatawards
+//   npm run configure -- --brand-instagram chatawards.lol      (the site's own Instagram handle)
+// Every option is saved in site.config.json; run with no options to re-apply it.
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const cfgPath = root + 'site.config.json';
+const cfg = JSON.parse(await readFile(cfgPath, 'utf8'));
+const args = process.argv.slice(2);
+const arg = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
+const url = (arg('url') || cfg.url).replace(/\/+$/, '');
+const contact = arg('contact') || cfg.contact;
+if (!/^https:\/\/[^/]+$/.test(url)) { console.error('Give the site address like https://example.com (no path).'); process.exit(1); }
+const github = arg('github') ?? cfg.github ?? '';
+const brandInstagram = (arg('brand-instagram') ?? cfg.brandInstagram ?? '').replace(/^@/, '');
+const author = arg('author') || cfg.author || '';
+const display = arg('display') || cfg.display || '';
+const authorLinks = { ...cfg.authorLinks };
+for (const k of ['instagram', 'linkedin', 'x']) if (arg('author-' + k) != null) authorLinks[k] = arg('author-' + k);
+const oldHost = new URL(cfg.url).host, newHost = new URL(url).host;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NAMES = { instagram: 'Instagram', linkedin: 'LinkedIn', x: 'X' };
+const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="me noopener">${esc(text)}</a>`;
+const social = [
+  '<nav class="social" aria-label="Links">',
+  ...Object.entries(authorLinks).filter(([, v]) => v).map(([k, v]) => link(v, NAMES[k] || k)),
+  github ? link(github, 'GitHub') : '<!-- TODO: GitHub link. Set it with: npm run configure -- --github https://github.com/you/chatawards -->',
+  brandInstagram ? link(`https://www.instagram.com/${brandInstagram}`, `Tag us @${brandInstagram}`) : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->',
+  '</nav>',
+].join('');
+const byline = author ? `Made with ❤️ by <b>${esc(author)}</b>` : 'Made with ❤️';
+
+const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
+for (const f of files) {
+  let s = await readFile(root + f, 'utf8');
+  s = s.split(cfg.url).join(url).split(cfg.contact).join(contact).split(`host: '${oldHost}'`).join(`host: '${newHost}'`);
+  s = s.replace(/<!-- social:start -->[\s\S]*?<!-- social:end -->/g, `<!-- social:start -->${social}<!-- social:end -->`);
+  s = s.replace(/Made with ❤️(?: by <b>[^<]*<\/b>)?/g, byline);
+  s = s.replace(/instagram: '[^']*'/, `instagram: '${brandInstagram}'`);
+  if (display) s = s.replace(/display: '[^']*'/, `display: '${display}'`);
+  await writeFile(root + f, s);
+}
+await writeFile(cfgPath, JSON.stringify({ url, contact, display, author, authorLinks, github, brandInstagram }, null, 2) + '\n');
+const todo = [!github && 'GitHub link', !brandInstagram && "the site's Instagram handle"].filter(Boolean);
+console.log(`Site now points at ${url} (contact ${contact}).${todo.length ? ' Still to do: ' + todo.join(', ') + '.' : ''} Run "npm run assets" so the cards show the new address.`);

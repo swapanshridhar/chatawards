@@ -1,0 +1,11 @@
+*.log
+.DS_Store
+.env
+.wrangler/
+chatawards-*.zip
+chatawards.zip
+instagram-posts.zip
+marketing/
+node_modules/
+private/
+tests/out/
