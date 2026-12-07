@@ -1,14 +1,36 @@
-# Chat Awards (ChatAwards.lol)
+<p align="center">
+  <img src="public/img/icon-192.png" alt="The Chat Awards logo: a trophy inside a speech bubble, on yellow" width="88">
+</p>
 
-**Your group chat's awards. Everyone wins something.** Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heartbeat, the Legend, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
+<h1 align="center">Chat Awards</h1>
+
+<p align="center"><b>Your group chat's awards. Everyone wins something.</b></p>
+
+<p align="center">
+  <a href="https://chatawards.lol"><b>Try it free at chatawards.lol</b></a><br>
+  Nothing to install, no sign-up, and your chat never leaves your phone.
+</p>
+
+<p align="center">
+  <img src="docs/media/phone-1-landing.png" width="250" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
+  <img src="docs/media/phone-2-export.png" width="250" alt="Step 1 on an iPhone: four short steps to export a chat from WhatsApp">
+  <img src="docs/media/phone-3-cards.png" width="250" alt="A group's cards after the upload: card styles to pick from, and the first story card, 6,150 messages in 2026">
+</p>
+
+<p align="center">
+  <img src="public/img/showcase/in/hostel-talker.webp" width="190" alt="The Heartbeat card: who sent the most messages, with everyone's share">
+  <img src="public/img/showcase/in/family-ghost.webp" width="190" alt="The Legend card: a crowned mascot for the quietest member, whose rare messages count most">
+  <img src="public/img/showcase/in/hostel-player-1.webp" width="190" alt="A player card: a rated trading card with six stats, a special move and a superpower">
+  <img src="public/img/showcase/in/football-awards.webp" width="190" alt="The awards card: every award with its icon and winner">
+</p>
+
+<p align="center"><sub>Every screen and card here shows a made-up group. No real chat is ever shown.</sub></p>
+
+Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heartbeat, the Legend, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
 Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy makes that enforceable: the page cannot connect to any other address.
-
-## Try it
-
-**[chatawards.lol](https://chatawards.lol)** — nothing to install, no account, no upload. This is the easiest way to use Chat Awards and the one to send people to.
 
 Prefer to run your own copy? It is a static site with no build step: see [Run it locally](#run-it-locally) and [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages).
 
@@ -36,6 +58,7 @@ public/              the whole website, deploy this folder as is
   sw.js              offline support and the Android share target
   manifest.webmanifest, _headers, robots.txt, sitemap.xml
 tools/               dev server, asset renderer, configure and release scripts
+docs/media/          the screenshots in this README
 tests/               unit tests (parser, stats, cards) and a browser end-to-end test
 marketing/           your own launch material (gitignored): npm run assets, carousels and reels write here
 site.config.json     your domain and contact address
