@@ -418,6 +418,9 @@ p{margin:0}
 .by p:first-child{font-weight:700}
 .social{display:flex;flex-wrap:wrap;gap:14px}
 .byline .me{font-weight:700}
+/* Never split the name or the links group; on phones give each part its own line. */
+.byline .built,.byline .me{white-space:nowrap}
+@media (max-width:640px){.byline .star,.byline .me{display:block}}
 .byline .me span{opacity:.6}
 /* Follow row: its own line under the footer, centred */
 .foot-follow{flex-basis:100%;display:grid;justify-items:center;gap:12px;text-align:center;margin-top:6px;padding-top:24px;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}
