@@ -517,8 +517,58 @@ $('copy').onclick = async () => {
 
 /* ---------- page chrome ---------- */
 const strip = $('strip');
-$('strip-prev').onclick = () => strip.scrollBy({ left: -strip.clientWidth * .8, behavior: reduced ? 'auto' : 'smooth' });
-$('strip-next').onclick = () => strip.scrollBy({ left: strip.clientWidth * .8, behavior: reduced ? 'auto' : 'smooth' });
+// Back and More jump to an exact card (a page of cards at a time), so snapping can't undo a short
+// scroll in phone in-app browsers. At the end More becomes "Start again"; at the start Back goes to
+// the end. Every tap visibly does something.
+const stripMax = () => strip.scrollWidth - strip.clientWidth;
+const stripStep = dir => {
+  const max = stripMax(), x = strip.scrollLeft, figs = [...strip.children];
+  let left;
+  if (dir > 0 && x >= max - 4) left = 0;
+  else if (dir < 0 && x <= 4) left = max;
+  else {
+    const r0 = strip.getBoundingClientRect().left, pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    const lefts = figs.map(f => x + f.getBoundingClientRect().left - r0 - pad);
+    const step = figs.length > 1 ? lefts[1] - lefts[0] : strip.clientWidth;
+    const per = Math.max(1, Math.floor((strip.clientWidth + 1) / step));
+    const now = lefts.findIndex(l => l >= x - 4);
+    const to = Math.max(0, Math.min(figs.length - 1, (now < 0 ? figs.length - 1 : now) + dir * per));
+    left = Math.max(0, Math.min(max, lefts[to]));
+  }
+  strip.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+};
+const stripLabel = () => {
+  const end = strip.scrollLeft >= stripMax() - 4;
+  $('strip-next').textContent = end ? 'Start again' : 'More';
+  $('strip-next').setAttribute('aria-label', end ? 'Back to the first example' : 'Scroll examples forward');
+};
+$('strip-prev').onclick = () => stripStep(-1);
+$('strip-next').onclick = () => stripStep(1);
+const stripTrack = $('strip-track'), thumb = $('strip-thumb');
+const stripThumb = () => {
+  const w = strip.clientWidth / Math.max(1, strip.scrollWidth), max = stripMax();
+  thumb.style.width = (w * 100).toFixed(2) + '%';
+  thumb.style.left = (max > 0 ? strip.scrollLeft / max * (1 - w) * 100 : 0).toFixed(2) + '%';
+};
+let stripT, stripF = 0;
+strip.addEventListener('scroll', () => {
+  if (!stripF) stripF = requestAnimationFrame(() => { stripF = 0; stripThumb(); });
+  clearTimeout(stripT); stripT = setTimeout(stripLabel, 80);
+}, { passive: true });
+new ResizeObserver(stripThumb).observe(strip);
+// Tap or drag along the track: the thumb's centre follows the finger.
+const trackTo = e => {
+  const r = stripTrack.getBoundingClientRect(), w = thumb.offsetWidth;
+  const f = Math.max(0, Math.min(1, (e.clientX - r.left - w / 2) / Math.max(1, r.width - w)));
+  strip.scrollTo({ left: f * stripMax(), behavior: 'auto' });
+};
+stripTrack.addEventListener('pointerdown', e => {
+  stripTrack.setPointerCapture(e.pointerId); strip.style.scrollSnapType = 'none'; trackTo(e);
+  const move = ev => trackTo(ev);
+  const up = () => { stripTrack.removeEventListener('pointermove', move); strip.style.scrollSnapType = ''; };
+  stripTrack.addEventListener('pointermove', move);
+  stripTrack.addEventListener('pointerup', up, { once: true }); stripTrack.addEventListener('pointercancel', up, { once: true });
+});
 const nav = document.querySelector('.nav');
 const dock = $('dock');
 const seen = new Set();

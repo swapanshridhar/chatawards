@@ -97,7 +97,14 @@ p{margin:0}
 .ink h2{color:var(--lemon)}
 
 /* examples strip */
-.strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 18px;scrollbar-width:thin;scrollbar-color:var(--lemon) transparent}
+.strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 12px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+/* Our own scroll track: phones hide scrollbars, so this shows how far along you are and when you
+   reach the last example. Tap or drag it to move. On phones it replaces the Back/More buttons. */
+.strip-track{position:relative;height:8px;margin:4px 4px 0;border-radius:99px;background:rgba(255,243,196,.18);cursor:pointer;touch-action:none}
+.strip-track::before{content:"";position:absolute;inset:-12px 0}
+.strip-track i{position:absolute;top:0;bottom:0;left:0;width:20%;border-radius:99px;background:var(--lemon)}
+@media (pointer:coarse){.strip-nav .row{display:none}}
 .strip figure{flex:0 0 clamp(200px,22vw,260px);margin:0;scroll-snap-align:start}
 .strip img{border-radius:14px;border:2px solid var(--cream)}
 .strip figcaption{font-weight:700;margin-top:10px;color:#cbbf95;font-size:15px}
