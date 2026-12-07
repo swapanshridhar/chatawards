@@ -9,3 +9,4 @@ marketing/
 node_modules/
 private/
 tests/out/
+private-backup-*.zip
