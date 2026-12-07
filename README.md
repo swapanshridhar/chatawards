@@ -12,16 +12,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/phone-1-landing.png" width="250" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
-  <img src="docs/media/phone-2-export.png" width="250" alt="Step 1 on an iPhone: four short steps to export a chat from WhatsApp">
-  <img src="docs/media/phone-3-cards.png" width="250" alt="A group's cards after the upload: card styles to pick from, and the first story card, 6,150 messages in 2026">
+  <img src="docs/media/phone-1-landing.png" width="31%" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
+  <img src="docs/media/phone-2-export.png" width="31%" alt="Step 1 on an iPhone: four short steps to export a chat from WhatsApp">
+  <img src="docs/media/phone-3-cards.png" width="31%" alt="A group's cards after the upload: card styles to pick from, and the first story card, 6,150 messages in 2026">
 </p>
 
 <p align="center">
-  <img src="public/img/showcase/in/hostel-talker.webp" width="190" alt="The Heartbeat card: who sent the most messages, with everyone's share">
-  <img src="public/img/showcase/in/family-ghost.webp" width="190" alt="The Legend card: a crowned mascot for the quietest member, whose rare messages count most">
-  <img src="public/img/showcase/in/hostel-player-1.webp" width="190" alt="A player card: a rated trading card with six stats, a special move and a superpower">
-  <img src="public/img/showcase/in/football-awards.webp" width="190" alt="The awards card: every award with its icon and winner">
+  <img src="public/img/showcase/in/hostel-talker.webp" width="23%" alt="The Heartbeat card: who sent the most messages, with everyone's share">
+  <img src="public/img/showcase/in/family-ghost.webp" width="23%" alt="The Legend card: a crowned mascot for the quietest member, whose rare messages count most">
+  <img src="public/img/showcase/in/hostel-player-1.webp" width="23%" alt="A player card: a rated trading card with six stats, a special move and a superpower">
+  <img src="public/img/showcase/in/football-awards.webp" width="23%" alt="The awards card: every award with its icon and winner">
 </p>
 
 <p align="center"><sub>Every screen and card here shows a made-up group. No real chat is ever shown.</sub></p>
