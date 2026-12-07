@@ -65,17 +65,22 @@ export function analyze(all, year) {
     for (const e of m.tx.match(EMOJI) || []) { emo[e] = (emo[e] || 0) + 1; p.emo[e] = (p.emo[e] || 0) + 1; p.emoN++; }
     for (const w of m.tx.toLowerCase().match(/[\p{L}']{2,}/gu) || []) if (!STOP.has(w)) words[w] = (words[w] || 0) + 1;
     const ph = m.tx.toLowerCase().replace(EMOJI, '').replace(/\s+/g, ' ').trim().replace(/[?!.]+$/, '');
-    if (ph.length >= 2 && ph.length <= 36 && /\p{L}/u.test(ph)) phr[ph] = (phr[ph] || 0) + 1;
+    if (ph.length >= 2 && ph.length <= 36 && /\p{L}/u.test(ph) && (ph.match(/\d/g) || []).length < 7) phr[ph] = (phr[ph] || 0) + 1;
   }
 
   const people = Object.values(P).sort((p, q) => q.c - p.c);
   // First names on the cards, but a title keeps its name: "Uncle Joe", "Dr. Mehta", "Tía Rosa".
   const TITLE = /^(uncle|aunt|auntie|aunty|mr\.?|mrs\.?|ms\.?|miss|dr\.?|sir|madam|don|doña|tío|tio|tía|tia|tante|onkel|tito|tita|uncle-ji|aunty-ji)$/i;
+  // Members the exporter hasn't saved as contacts appear as phone numbers. Cards are made to be
+  // shared, so never print a full number: keep the country code and the last four digits, enough for
+  // the group to tell who it is and useless to anyone else.
+  const isPhone = n => /^\+?[\d\s()\-.\u2011\u2013]+$/.test(n) && (n.match(/\d/g) || []).length >= 7;
+  const maskPhone = n => { const cc = (n.trim().match(/^\+(\d{1,3})[\s\-(]/) || [])[1]; return `${cc ? '+' + cc + ' ' : ''}•••• ${n.replace(/\D/g, '').slice(-4)}`; };
   const first = n => { if (/^[+\d]/.test(n)) return n; const w = n.split(/\s+/); return TITLE.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]; };
   const fc = {};
   people.forEach(p => { const f = first(p.n); fc[f] = (fc[f] || 0) + 1; });
   people.forEach(p => {
-    p.d = fc[first(p.n)] > 1 ? p.n : first(p.n);
+    p.d = isPhone(p.n) ? maskPhone(p.n) : fc[first(p.n)] > 1 ? p.n : first(p.n);
     p.avg = p.rep.length >= 5 ? mean(p.rep) : null;
     p.sig = top(p.emo)[0]?.[0] || '';
     p.len = p.tc ? p.ch / p.tc : 0;
