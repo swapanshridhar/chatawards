@@ -206,7 +206,7 @@ function setRange() { $('r-year').setAttribute('aria-pressed', state.useYear); $
 async function reveal(msgs) {
   const L = $('loader'), M = $('lmsg'), F = $('lfill');
   const people = new Set(msgs.map(m => m.who)).size;
-  const lines = ['Opening your chat…', `Counting ${fmt(msgs.length)} messages…`, `Sizing up ${people} people…`, 'Finding the Ghost…', 'Judging your emoji…', 'Engraving the trophies…'];
+  const lines = ['Opening your chat…', `Counting ${fmt(msgs.length)} messages…`, `Sizing up ${people} people…`, 'Finding the Legend…', 'Judging your emoji…', 'Engraving the trophies…'];
   L.hidden = false;
   // Card names are sized by measuring the card font, so make sure it has loaded first.
   const fonts = document.fonts ? Promise.all(['800 40px Unbounded', '700 14px Figtree'].map(f => document.fonts.load(f))).catch(() => {}) : null;

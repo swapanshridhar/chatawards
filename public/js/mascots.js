@@ -1,25 +1,24 @@
-// Little SVG characters, one per role. t: role title, m: the movie trope they play. Flat shapes and hex colours so they render in exported images too.
+// Little SVG characters, one per role. t: role title, s: the short line under it, m: the movie trope they play. Flat shapes and hex colours so they render in exported images too.
 const INK = '#16130d';
 
 export const ROLES = {
-  talker: { t: 'The Talker', m: 'The Main Character', bg: '#2340ff', fg: '#ffffff', body: '#ffd23f' },
-  ghost: { t: 'The Ghost', m: 'The Mysterious Stranger', bg: '#4b4560', fg: '#ffffff', body: '#f6f0dc' },
-  owl: { t: 'The Night Owl', m: 'The Night Shift Hero', bg: '#10163a', fg: '#f4f2ff', body: '#b9a3ff' },
-  fast: { t: 'The Speed Demon', m: 'The Speedster', bg: '#00c2d1', fg: '#062a2e', body: '#ffe14d' },
-  starter: { t: 'The Revival', m: 'The Comeback Arc', bg: '#ff9f1c', fg: '#2a1600', body: '#fff4e0' },
-  media: { t: 'The Meme Dealer', m: 'The Paparazzi', bg: '#d7263d', fg: '#ffffff', body: '#ffd23f' },
-  deleter: { t: 'The Editor', m: 'The Plot Twist', bg: '#ff6fb5', fg: '#2a0718', body: '#ffffff' },
-  hype: { t: 'The Hype Person', m: 'The Live Audience', bg: '#c6f432', fg: '#142000', body: '#ff6fb5' },
-  essay: { t: 'The Essayist', m: 'The Narrator', bg: '#fffaf0', fg: '#16130d', body: '#ffd23f' },
-  planner: { t: 'The Planner', m: 'The Mastermind', bg: '#7bd389', fg: '#0d2412', body: '#ffffff' },
-  detective: { t: 'The Detective', m: 'The Truth Seeker', bg: '#ffd23f', fg: '#1d1805', body: '#ff9f1c' },
-  artist: { t: 'The Emoji Artist', m: 'The Silent-Film Star', bg: '#ff4a1c', fg: '#1a0b05', body: '#ffe14d' },
-  lurker: { t: 'The Lurker', m: 'The Secret Agent', bg: '#8d99ae', fg: '#16130d', body: '#f6f0dc' },
-  regular: { t: 'The Regular', m: 'The Loyal Sidekick', bg: '#ffe14d', fg: '#16130d', body: '#ff9f1c' },
+  talker: { t: 'The Heartbeat', s: 'keeps this group alive', m: 'The Main Character', bg: '#2340ff', fg: '#ffffff', body: '#ffd23f' },
+  ghost: { t: 'The Legend', s: 'rare appearances, maximum impact', m: 'The Mysterious Stranger', bg: '#5b21b6', fg: '#ffffff', body: '#f6f0dc' },
+  owl: { t: 'The Night Owl', s: "the group's late-night company", m: 'The Night Shift Hero', bg: '#10163a', fg: '#f4f2ff', body: '#b9a3ff' },
+  fast: { t: 'The Rocket', s: 'replies before you finish typing', m: 'The Speedster', bg: '#00c2d1', fg: '#062a2e', body: '#ffe14d' },
+  starter: { t: 'The Spark', s: 'brings quiet chats back to life', m: 'The Comeback Arc', bg: '#ff9f1c', fg: '#2a1600', body: '#fff4e0' },
+  media: { t: 'The Entertainer', s: "the group's daily dose of fun", m: 'The Paparazzi', bg: '#d7263d', fg: '#ffffff', body: '#ffd23f' },
+  deleter: { t: 'The Perfectionist', s: 'every message, a final draft', m: 'The Plot Twist', bg: '#ff6fb5', fg: '#2a0718', body: '#ffffff' },
+  hype: { t: 'The Cheerleader', s: "everyone's biggest fan", m: 'The Live Audience', bg: '#c6f432', fg: '#142000', body: '#ff6fb5' },
+  essay: { t: 'The Storyteller', s: 'why say it short when you can say it well', m: 'The Narrator', bg: '#fffaf0', fg: '#16130d', body: '#ffd23f' },
+  planner: { t: 'The Planner', s: 'the reason anything actually happens', m: 'The Mastermind', bg: '#7bd389', fg: '#0d2412', body: '#ffffff' },
+  detective: { t: 'The Detective', s: 'asks what everyone was wondering', m: 'The Truth Seeker', bg: '#ffd23f', fg: '#1d1805', body: '#ff9f1c' },
+  artist: { t: 'The Emoji Artist', s: 'says it all without a word', m: 'The Silent-Film Star', bg: '#ff4a1c', fg: '#1a0b05', body: '#ffe14d' },
+  lurker: { t: 'The Observer', s: 'sees everything, misses nothing', m: 'The Secret Agent', bg: '#0e7c7b', fg: '#ffffff', body: '#ffe14d' },
+  regular: { t: 'The Anchor', s: 'always here, always steady', m: 'The Loyal Sidekick', bg: '#ffe14d', fg: '#16130d', body: '#ff9f1c' },
 };
 
 const BODY = 'M60 26C84 26 98 44 98 66C98 90 82 104 60 104C38 104 22 90 22 66C22 44 36 26 60 26Z';
-const GHOST = 'M28 104V62C28 40 42 24 60 24C78 24 92 40 92 62V104L84 96L76 104L68 96L60 104L52 96L44 104L36 96Z';
 const st = (w = 3.5) => `stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
 const eyes = (look = 0, y = 60) => [49, 71].map(x => `<circle cx="${x}" cy="${y}" r="9.5" fill="#fff" ${st(3)}/><circle cx="${x + look * 3}" cy="${y + 1}" r="4.6" fill="${INK}"/>`).join('');
@@ -42,10 +41,10 @@ function parts(role, b) {
     case 'talker': return [shadow, body, eyes(-.4), cheeks(), MOUTH.open(80),
       `<g transform="rotate(-18 100 70)"><path d="M94 62L116 50V90L94 78Z" fill="#ff4a1c" ${st(3)}/><rect x="86" y="62" width="10" height="16" rx="2" fill="#ffffff" ${st(3)}/></g>`,
       `<path d="M104 26l6-8M112 34l9-4M98 20l1-9" ${st(3.5)}/>`];
-    case 'ghost': return [shadow, `<path d="${GHOST}" fill="${b}" ${st(4)}/>`,
-      `<ellipse cx="50" cy="58" rx="5" ry="7.5" fill="${INK}"/><ellipse cx="70" cy="58" rx="5" ry="7.5" fill="${INK}"/>`, MOUTH.o(78),
-      `<ellipse cx="40" cy="70" rx="5" ry="3" fill="#ff8fab"/><ellipse cx="80" cy="70" rx="5" ry="3" fill="#ff8fab"/>`,
-      `<path d="M14 40q-6 8 0 16M106 40q6 8 0 16" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round"/>`];
+    case 'ghost': return [shadow, body, eyes(), cheeks(), MOUTH.smile(78),
+      `<path d="M36 10L48 24L60 4L72 24L84 10L80 30H40Z" fill="#ffd23f" ${st(3)}/>`,
+      `<circle cx="36" cy="8" r="4" fill="#ff4a1c"/><circle cx="84" cy="8" r="4" fill="#ff4a1c"/><circle cx="60" cy="2" r="4" fill="#ff4a1c"/>`,
+      `<path d="M106 62l3 8l8 3l-8 3l-3 8l-3-8l-8-3l8-3Z" fill="#ffd23f" ${st(2)}/>`];
     case 'owl': return [`<path d="M14 12a12 12 0 1 0 14 16a9 9 0 1 1-14-16Z" fill="#ffd23f" ${st(2.5)}/>`, shadow, body, sleepy(), cheeks(), MOUTH.smile(80),
       `<path d="M30 42Q48 10 100 12Q86 22 90 40Q60 30 30 42Z" fill="#2340ff" ${st(3)}/><circle cx="102" cy="12" r="7" fill="#ffffff" ${st(3)}/>`,
       `<path d="M28 42Q60 30 92 40" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`,
@@ -77,8 +76,9 @@ function parts(role, b) {
     case 'artist': return [shadow, body, eyes(), cheeks(), MOUTH.smile(80),
       `<ellipse cx="66" cy="28" rx="26" ry="9" fill="#d7263d" ${st(3)} transform="rotate(-10 66 28)"/><path d="M66 18v-6" ${st(3)}/>`,
       `<path d="M4 76c0-12 18-16 26-8c4 4-2 8 2 12c6 6-4 14-14 12C8 90 4 84 4 76Z" fill="#fbe3b8" ${st(3)}/><circle cx="12" cy="74" r="3" fill="#2340ff"/><circle cx="20" cy="70" r="3" fill="#ff4a1c"/><circle cx="14" cy="84" r="3" fill="#1b9e3e"/>`];
-    case 'lurker': return [body, eyes(-1.2, 62), `<rect x="0" y="80" width="120" height="40" fill="#c9b79c" ${st(3)}/><path d="M0 100h120M30 80v20M70 80v20M50 100v20M96 100v20" stroke="${INK}" stroke-width="2"/>`,
-      `<circle cx="38" cy="82" r="7" fill="${b}" ${st(3)}/><circle cx="82" cy="82" r="7" fill="${b}" ${st(3)}/>`];
+    case 'lurker': return [body, eyes(0, 58), cheeks(70), MOUTH.smile(76),
+      `<rect x="0" y="84" width="120" height="36" fill="#c9b79c" ${st(3)}/><path d="M0 102h120M30 84v18M70 84v18M50 102v18M96 102v18" stroke="${INK}" stroke-width="2"/>`,
+      `<circle cx="38" cy="86" r="7" fill="${b}" ${st(3)}/><circle cx="82" cy="86" r="7" fill="${b}" ${st(3)}/>`];
     default: return [shadow, body, eyes(), cheeks(), MOUTH.smile(80),
       `<rect x="92" y="70" width="20" height="22" rx="4" fill="#ffffff" ${st(3)}/><path d="M112 76q8 0 8 6t-8 6" fill="none" ${st(3)}/><path d="M98 64q-3-5 0-9M106 64q-3-5 0-9" fill="none" ${st(2.5)}/>`];
   }

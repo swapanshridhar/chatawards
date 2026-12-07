@@ -168,11 +168,11 @@ export function analyze(all, year) {
   const big = people.length > 2;
   const adj = S.perDay > 40 ? 'Chaotic' : S.perDay > 15 ? 'Loud' : S.perDay > 5 ? 'Steady' : 'Sleepy';
   const noun = nightShare > .1 ? 'night owls' : morningShare > .3 ? 'early birds' : mediaShare > .12 ? 'meme dealers' : allRep != null && allRep < 60 ? 'speed typists' : 'group chatters';
-  const extra = S.talkerShare > .3 && big ? 'a one-person podcast problem'
-    : S.ghost && S.ghost.c / msgs.length < .02 && big ? 'a lurker problem'
+  const extra = S.talkerShare > .3 && big ? 'a resident podcast host'
+    : S.ghost && S.ghost.c / msgs.length < .02 && big ? 'a few quiet legends'
     : mediaShare > .2 ? 'a forwarding habit'
     : allRep != null && allRep < 90 ? 'zero chill'
-    : S.deleter && S.deleter.del > 15 ? 'trust issues'
+    : S.deleter && S.deleter.del > 15 ? 'a careful editor'
     : 'suspiciously good vibes';
   S.persona = `${adj} ${noun} with ${extra}.`;
   S.traits = [
