@@ -1,0 +1,201 @@
+// End-to-end smoke test in Chromium with the real security headers.
+// Usage: npm run e2e   (screenshots land in tests/out/)
+import { createRequire } from 'node:module';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { serve } from '../tools/serve.mjs';
+import { makeChat, GROUPS, groupsFor } from '../public/js/sample.js';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const OUT = fileURLToPath(new URL('./out/', import.meta.url));
+await mkdir(OUT, { recursive: true });
+const ok = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1; } else console.log('ok -', msg); };
+
+// A big "with media" style zip: chat text plus 8 MB of fake media, to test the zip reader.
+const mod = { exports: {} };
+new Function('module', 'exports', await readFile(new URL('../public/vendor/fflate-0.8.2.min.js', import.meta.url), 'utf8'))(mod, mod.exports);
+const { zipSync, strToU8 } = mod.exports;
+const chat = makeChat(GROUPS.hostel, new Date().getFullYear());
+const zip = zipSync({ '_chat.txt': strToU8(chat), '00000042-PHOTO-2026-01-01.jpg': [new Uint8Array(8e6).map((_, i) => i * 7 % 251), { level: 0 }] });
+const zipPath = OUT + 'WhatsApp Chat - Hostel 4B.zip';
+await writeFile(zipPath, zip);
+
+const server = await serve(0);
+const base = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch();
+const errors = [];
+const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); };
+
+// Desktop
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+const page = await ctx.newPage(); watch(page);
+await page.goto(base);
+await page.waitForFunction(() => document.querySelectorAll('.slide').length >= 11);
+await page.waitForTimeout(1200);
+await page.screenshot({ path: OUT + 'desktop-top.png' });
+await page.screenshot({ path: OUT + 'desktop-full.png', fullPage: true });
+ok(await page.locator('#qrbox').isVisible(), 'desktop shows the phone QR hand-off');
+
+await page.click('#hero-sample');
+await page.waitForSelector('#player:not([hidden])');
+await page.waitForTimeout(900);
+await page.screenshot({ path: OUT + 'player-desktop.png' });
+await page.keyboard.press('Escape');
+ok(await page.locator('#player').isHidden(), 'player opens from the hero and closes with Escape');
+
+await page.setInputFiles('#file', zipPath);
+await page.waitForSelector('#loader:not([hidden])');
+await page.waitForSelector('#player:not([hidden])', { timeout: 15000 });
+ok((await page.inputValue('#gname')) === 'Hostel 4B', 'big zip read via its directory; group name taken from the file name');
+const segs = await page.locator('#psegs i').count();
+ok(segs >= 11, `player shows ${segs} cards`);
+await page.waitForTimeout(6600);
+ok(await page.locator('#psegs i.done').count() >= 1, 'player auto-advances');
+await page.screenshot({ path: OUT + 'player-yours.png' });
+await page.keyboard.press('Escape');
+
+const [one] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+const onePath = OUT + one.suggestedFilename(); await one.saveAs(onePath);
+ok(/chatawards-hostel-4b-.*\.png$/.test(one.suggestedFilename()), 'Save this card downloads ' + one.suggestedFilename());
+const [all] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#saveall')]);
+ok(all.suggestedFilename().endsWith('.zip'), 'Save all downloads ' + all.suggestedFilename());
+
+// Styles
+await page.click('[data-style="receipt"]');
+ok(await page.locator('.slide').count() === 1 && await page.locator('.slide .receipt').count() === 1, 'Receipt style shows one receipt');
+await page.click('[data-style="label"]');
+ok(await page.locator('.slide .label').count() === 1, 'Nutrition label style shows one label');
+const [lab] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+ok(lab.suggestedFilename().endsWith('-label.png'), 'label saves as an image');
+await page.click('[data-style="players"]');
+ok(await page.locator('.slide .pc').count() === 7, 'Player cards style shows one card per member (7)');
+await page.click('[data-style="report"]');
+ok(await page.locator('.slide .report').count() === 1 && await page.locator('.slide .rp-stamp').count() === 1, 'Report card style shows one report with a stamp');
+await page.click('[data-style="poster"]');
+ok(await page.locator('.slide .poster').count() === 1, 'Movie poster style shows one poster');
+await page.click('[data-style="stories"]');
+
+// You are: adds your own card second, and puts your player card first
+const n = await page.locator('.slide').count();
+await page.selectOption('#me', 'Ishaan');
+ok(await page.locator('.slide').count() === n + 1 && (await page.locator('.slide').nth(1).innerText()).includes('Ishaan, you were'), 'picking your name adds "your card"');
+await page.click('[data-style="players"]');
+ok((await page.locator('.slide .pc-name').first().innerText()).includes('Ishaan'), 'your player card comes first');
+await page.click('[data-style="stories"]');
+
+// Count-up: the intro number starts low in the player and lands on the real total
+await page.click('#play');
+await page.waitForTimeout(250);
+const early = await page.locator('#pslot [data-count]').first().innerText();
+await page.waitForTimeout(1600);
+const late = await page.locator('#pslot [data-count]').first().innerText();
+ok(+early.replace(/,/g, '') < +late.replace(/,/g, '') && late === await page.locator('#pslot [data-count]').first().getAttribute('data-count').then(v => (+v).toLocaleString('en-US')), `numbers count up in the player (${early} → ${late})`);
+await page.screenshot({ path: OUT + 'player-countup.png' });
+await page.keyboard.press('Escape');
+
+// Video
+await page.click('[data-style="players"]');
+ok(await page.locator('#video').isVisible(), 'Save video button shows');
+const [vid] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click('#video')]);
+const vidPath = OUT + vid.suggestedFilename(); await vid.saveAs(vidPath);
+const vbytes = await readFile(vidPath);
+ok(/\.(mp4|webm)$/.test(vid.suggestedFilename()) && vbytes.length > 50000, `video saved: ${vid.suggestedFilename()}, ${Math.round(vbytes.length / 1024)} KB`);
+if (vid.suggestedFilename().endsWith('.mp4')) ok(vbytes.subarray(4, 8).toString() === 'ftyp', 'video is a real MP4 file');
+try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
+  const info = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', vidPath], { encoding: 'utf8' });
+  ok(/width=720\|height=1280/.test(info) && /duration=\d/.test(info), 'video plays: ' + info.replace(/\n/g, ' ').trim());
+  ok(/codec_type=audio/.test(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'compact', vidPath], { encoding: 'utf8' })), 'video has the music track');
+  const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
+  const peak = parseFloat((vol.match(/max_volume: (-?[\d.]+) dB/) || [])[1]);
+  ok(peak > -12 && peak < 0, `music is audible and not clipping (peak ${peak} dB)`);
+} catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the video: ' + e.message); else console.log('  (ffprobe not installed, skipped playback check)'); }
+console.log('- after video');
+await page.click('[data-style="stories"]');
+await page.selectOption('#me', '');
+
+console.log('- offline check');
+// Offline: service worker serves the page
+await page.goto(base);
+await page.evaluate(() => navigator.serviceWorker.ready);
+await page.reload();
+await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+await ctx.setOffline(true);
+await page.reload();
+ok(await page.locator('h1').isVisible(), 'page loads offline from the service worker');
+await ctx.setOffline(false);
+
+console.log('- share target check');
+// Android share target: POST the file the way the share menu does, then open the app
+await page.evaluate(async text => {
+  const fd = new FormData();
+  fd.append('chat', new File([text], 'WhatsApp Chat with Office Chai.txt', { type: 'text/plain' }));
+  await fetch('share-target', { method: 'POST', body: fd });
+}, makeChat(GROUPS.office, new Date().getFullYear()));
+await page.goto(base + '?shared=1');
+await page.waitForSelector('#player:not([hidden])', { timeout: 15000 });
+ok((await page.inputValue('#gname')) === 'Office Chai', 'shared file from WhatsApp opens straight into cards');
+await ctx.close();
+
+console.log('- phone check');
+// Phone
+const mctx = await browser.newContext({ ...devices['Pixel 7'] });
+const m = await mctx.newPage(); watch(m);
+await m.goto(base);
+await m.waitForFunction(() => document.querySelectorAll('.slide').length >= 11);
+await m.screenshot({ path: OUT + 'phone-top.png' });
+await m.screenshot({ path: OUT + 'phone-full.png', fullPage: true });
+const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+ok(overflow <= 0, 'no sideways scroll on a phone (' + overflow + 'px)');
+await m.click('#hero-sample');
+await m.waitForTimeout(1200);
+await m.screenshot({ path: OUT + 'player-phone.png' });
+await mctx.close();
+
+console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');
+const ZONES = { in: 'Asia/Kolkata', us: 'America/New_York', eu: 'Europe/Berlin', latam: 'America/Sao_Paulo', me: 'Asia/Dubai', af: 'Africa/Lagos', asia: 'Asia/Singapore' };
+const plainName = g => g.replace(/\s*\p{Extended_Pictographic}️?/gu, '').trim();
+for (const [r, timezoneId] of Object.entries(ZONES)) {
+  const rctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId });
+  const p = await rctx.newPage(); watch(p);
+  await p.goto(base);
+  await p.waitForFunction(() => document.querySelectorAll('.slide').length >= 11);
+  const G = groupsFor(r);
+  const info = await p.evaluate(() => ({
+    region: document.documentElement.dataset.region,
+    srcs: [...document.querySelectorAll('img[data-show]')].map(i => i.getAttribute('src')),
+    caps: [...document.querySelectorAll('figcaption[data-g]')].map(c => [c.dataset.g, c.textContent]),
+    alts: [...document.querySelectorAll('img[data-alt]')].map(i => i.alt),
+    group: document.querySelector('#gname').value, note: document.querySelector('#srcnote').textContent,
+    cards: [...document.querySelectorAll('.slide')].map(s => s.innerText).join('\n'),
+  }));
+  ok(info.region === r, `${timezoneId} → region ${r}`);
+  ok(info.srcs.length >= 16 && info.srcs.every(s => s && s.startsWith(`img/showcase/${r}/`)), `${r}: all ${info.srcs.length} example images come from the ${r} set`);
+  const bad = [];
+  for (const src of new Set(info.srcs)) if ((await rctx.request.get(base + src)).status() !== 200) bad.push(src);
+  ok(!bad.length, `${r}: every example image exists` + (bad.length ? ': missing ' + bad.join(', ') : ''));
+  ok(info.caps.every(([k, t]) => t.startsWith(plainName(G[k].group))), `${r}: captions use the region's group names (${plainName(G.hostel.group)}, ${plainName(G.family.group)}…)`);
+  ok(info.alts.every(a => !a.includes('{g}')), `${r}: image descriptions are filled in`);
+  ok(info.group === G.goa.group && info.note.includes(G.goa.group), `${r}: the sample chat is "${G.goa.group}"`);
+  const names = G.goa.members.map(m => m.n.split(' ')[0]);
+  ok(names.filter(n => info.cards.includes(n)).length >= 3, `${r}: sample cards show ${r} names (${names.slice(0, 3).join(', ')})`);
+  if (r !== 'in') {
+    const indian = GROUPS.goa.members.map(m => m.n.split(' ')[0]);
+    const leak = indian.filter(n => new RegExp('\\b' + n + '\\b').test(info.cards));
+    ok(!leak.length, `${r}: no Indian sample names on the cards` + (leak.length ? ': ' + leak.join(', ') : ''));
+    ok(!/\b(yaar|bhai|kya|nahi|Doordarshan)\b/i.test(info.cards), `${r}: no Hinglish on the cards`);
+  }
+  await p.screenshot({ path: OUT + `region-${r}.png` });
+  await rctx.close();
+}
+const octx = await browser.newContext({ timezoneId: 'Asia/Kolkata' });
+const op = await octx.newPage(); watch(op);
+await op.goto(base + '?region=latam');
+await op.waitForFunction(() => document.querySelectorAll('.slide').length >= 11);
+ok(await op.evaluate(() => document.documentElement.dataset.region) === 'latam' && (await op.inputValue('#gname')) === groupsFor('latam').goa.group, '?region=latam overrides the time zone (for testing and sharing)');
+await octx.close();
+
+await browser.close();
+server.close();
+ok(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
