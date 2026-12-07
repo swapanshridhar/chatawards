@@ -1,11 +1,11 @@
 // Turns parsed messages into the stats the cards show. Pure: no DOM, runs in Node for tests.
 
+import { STOP as STOP_LANG, LAUGH } from './lang.js';
 const STOP = new Set(("the a an and or but to of in on at for is are was were be been it its this that i im i'm you u ur your me my we our they them he she him her his so do did does dont don't not no yes ya yeah ok okay just like have has had get got can will would should what with from up all if as then than there here when how who why where one also too oh " +
   "hai raha rahi rahe gaya gayi gaye diya liya kiya de le ja jaa hoga hogi tha thi ab kab ka ki ke ko se me mein main hum tum tu to na ni nahi nhi ho hua hoga kya kyu bhi aur toh tha thi the hi ye yeh wo woh vo kar karo kr ek h k bas abhi sab mai mera meri tera teri apna re ha haan han hain hu hoon wala wali " +
   "omitted media message deleted edited null http https www com").split(' '));
 export const EMOJI = /(?:\p{Regional_Indicator}{2})|(?:\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*)/gu;
 
-const LOL = /😂|🤣|💀|😭|\b(?:a?ha(?:ha)+|lo+l|lmf?ao+|rofl|hehe+|ded)\b/u;
 const HI = /\b(?:hai|nahi|nhi|kya|yaar|bhai|kal|karo|chal|haan|accha|acha|theek|kaise|kab|kaun|bhi|mein|aaja|bol|abhi)\b/;
 // Younger, online slang. Cards only use slang lines when the chat itself talks like this.
 const SLANG = /\b(?:fr|ngl|lowkey|highkey|bruh|slay|sus|no cap|bestie|vibes?|rizz|deadass|istg|iykyk|delulu|mid|goated|based|tbh|imo|ikr|lmao+|lmfao|bro+|ded|ate)\b|💀|😭|🫠/u;
@@ -59,11 +59,12 @@ export function analyze(all, year) {
     if (HI.test(low)) hi++;
     if (SLANG.test(low)) slang++;
     if (GROWN.test(low)) grown++;
-    if (LOL.test(low)) p.lol++;
+    if (LAUGH.test(low)) p.lol++;
     if (m.tx.includes('?')) p.q++;
     if (PLAN.test(low)) p.plan++;
     for (const e of m.tx.match(EMOJI) || []) { emo[e] = (emo[e] || 0) + 1; p.emo[e] = (p.emo[e] || 0) + 1; p.emoN++; }
-    for (const w of m.tx.toLowerCase().match(/[\p{L}']{2,}/gu) || []) if (!STOP.has(w)) words[w] = (words[w] || 0) + 1;
+    // \p{M}: vowel signs, without which Hindi, Tamil or Bengali words fall apart.
+    for (const w of m.tx.toLowerCase().match(/[\p{L}\p{M}']{2,}/gu) || []) if (!STOP.has(w) && !STOP_LANG.has(w)) words[w] = (words[w] || 0) + 1;
     const ph = m.tx.toLowerCase().replace(EMOJI, '').replace(/\s+/g, ' ').trim().replace(/[?!.]+$/, '');
     if (ph.length >= 2 && ph.length <= 36 && /\p{L}/u.test(ph) && (ph.match(/\d/g) || []).length < 7) phr[ph] = (phr[ph] || 0) + 1;
   }
