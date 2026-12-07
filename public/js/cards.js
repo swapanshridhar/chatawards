@@ -277,8 +277,8 @@ function personal(S, p, { group, blur, host }) {
   const tiles = [
     ['Messages', `#${p.rank} of ${S.people.length}`, fmt(p.c)],
     ['Peak hour', hourName(p.hr), ''],
-    ['Your emoji', p.sig || '—', ''],
-    ['Chat buddy', p.bestie ? nameOf(p.bestie, blur) : '—', 'replies to them most'],
+    ['Your emoji', p.sig || 'None', ''],
+    ['Chat buddy', p.bestie ? nameOf(p.bestie, blur) : 'None', 'replies to them most'],
   ];
   const html = shell(R.bg, R.fg, group, S.label, host, `<div class="c-k">${esc(n)}, you were</div><div class="c-big" style="font-size:${bigSize(title, 46)}px">${esc(title)}</div><div class="c-crown">${esc(R.s)}</div><div class="c-line">In the movie of this chat: <b>${esc(R.m)}</b></div>
     <div class="c-masc">${mascot(p.role, 160)}</div>
@@ -295,7 +295,7 @@ export function buildPlayers(S, { group = 'Our group', blur = false, host = 'Cha
   if (mine) list = [mine, ...list.filter(p => p !== mine)].slice(0, 12);
   return list.map(p => {
     const R = ROLES[p.role], [, rname, rcol] = rarity(p.ovr), n = nameOf(p, blur);
-    const facts = [['MSGS', fmt(p.c)], ['PEAK', hourName(p.hr)], ['EMOJI', p.sig || '—']];
+    const facts = [['MSGS', fmt(p.c)], ['PEAK', hourName(p.hr)], ['EMOJI', p.sig || 'NONE']];
     const html = shell('#16130d', '#ffffff', group, S.label, host, `
       <div class="pc" style="border-color:${rcol};background:${R.bg};color:${R.fg}">
         <div class="pc-head"><div class="pc-ovr"><b data-count="${p.ovr}">${p.ovr}</b><small>OVR</small></div><div class="pc-rar" style="background:${rcol}">${rname}</div></div>
@@ -327,7 +327,7 @@ export function buildReport(S, { group = 'Our group', blur = false, host = 'Chat
   ];
   const grade = (f, p) => {
     const v = f(p);
-    if (v == null) return '—';
+    if (v == null) return '–';
     const vals = kids.map(f).filter(x => x != null);
     if (vals.length < 2) return 'A';
     const better = vals.filter(x => x > v).length;
