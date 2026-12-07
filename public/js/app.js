@@ -329,6 +329,8 @@ async function cardFile(c) {
   if (!blobs.has(c.html)) blobs.set(c.html, await cardToBlob(c));
   return new File([blobs.get(c.html)], fileName(c), { type: 'image/png' });
 }
+// Said after a save or share, the moment people decide to post it.
+const tagNote = () => SITE.instagram ? ` Posting it? Tag @${SITE.instagram}.` : '';
 const shareText = () => `Our group chat's awards are in. Make yours: ${SITE.url}${SITE.instagram ? ` and tag @${SITE.instagram}` : ''}`;
 
 let onModalClose = null, jobOpen = false;
@@ -384,6 +386,11 @@ function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip',
   if (preview) wrap.appendChild(preview);
   const note = document.createElement('p'); note.className = 'small'; note.setAttribute('role', 'status');
   wrap.appendChild(note);
+  if (SITE.instagram) { // posting it is the moment to ask for a tag
+    const t = document.createElement('p'); t.className = 'tag-cta';
+    t.innerHTML = `Posting it on Instagram? Tag <a href="https://www.instagram.com/${SITE.instagram}" target="_blank" rel="noopener">@${SITE.instagram}</a>`;
+    wrap.appendChild(t);
+  }
   const download = async () => {
     try {
       const one = files.length === 1;
@@ -410,6 +417,7 @@ async function shareOne(c, out) {
   try {
     out('Making the image…'); const f = await cardFile(c); out('');
     const r = await shareFiles([f], shareText());
+    if (r === 'shared') out('Shared.' + tagNote());
     if (r === 'failed') ready('Your card is ready', [f], { preview: imgPreview(f) });
     track('share');
   } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
@@ -421,7 +429,7 @@ async function saveOne(c, out) {
     const r = await saveFile(f, f.name);
     if (r === 'manual') { out(''); ready('Your card is ready', [f], { preview: imgPreview(f) }); }
     // iPhones put downloads in Files, not Photos, so say where it went and how to get it into Photos.
-    else out(r === 'saved' ? (isIOS && shareCapable ? 'Saved to Files, in Downloads. For Photos, tap Share this card, then Save Image.' : 'Saved. Send it to the group.') : 'Save cancelled.');
+    else out(r === 'saved' ? (isIOS && shareCapable ? 'Saved to Files, in Downloads. For Photos, tap Share this card, then Save Image.' : 'Saved. Send it to the group.') + tagNote() : 'Save cancelled.');
     track('save');
   } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
 }
@@ -468,7 +476,7 @@ async function saveAll() {
     sstatus('Zipping…');
     const zip = await zipFiles(files);
     const r = await saveFile(zip, `chatawards-${CARDS.length}-cards.zip`);
-    sstatus(r === 'saved' ? 'Saved all cards as a zip.' : r === 'manual' ? 'Saving all at once is blocked here. Save the cards one by one.' : 'Save cancelled.');
+    sstatus(r === 'saved' ? 'Saved all cards as a zip.' + tagNote() : r === 'manual' ? 'Saving all at once is blocked here. Save the cards one by one.' : 'Save cancelled.');
     track('save_all');
   } catch { sstatus('Could not make the images. Try one card at a time.'); }
 };
