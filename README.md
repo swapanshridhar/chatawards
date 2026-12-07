@@ -1,10 +1,18 @@
 # Chat Awards (ChatAwards.lol)
 
-**Your group chat's awards. Everyone wins something.** Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Talker, the Ghost, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
+**Your group chat's awards. Everyone wins something.** Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heartbeat, the Legend, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
 Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy makes that enforceable: the page cannot connect to any other address.
+
+## Try it
+
+**Hosted version: [chatawards.pages.dev](https://chatawards.pages.dev)** — nothing to install, no account, no upload. This is the easiest way to use Chat Awards and the one to send people to.
+
+The address on the cards, **chatawards.lol**, is the intended permanent home and is not connected yet, so a card shared today points at an address that does not resolve. Pointing it at the Pages project is the first item under [To do](#to-do).
+
+Prefer to run your own copy? It is a static site with no build step: see [Run it locally](#run-it-locally) and [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages).
 
 ## What's in the box
 
@@ -54,10 +62,9 @@ npm run e2e        # full browser test: upload, story player, saving, offline, s
    npm run configure -- --url https://your-domain.com --contact hello@your-domain.com
    npm run assets     # re-renders og.png, example cards and story images with the new address
    ```
-   **TODO, links:** the footer credits Swapan Shridhar with Instagram and LinkedIn. One link is a placeholder until set:
+   The footer credits the author with Instagram and LinkedIn, plus a GitHub link. All three are set, along with the brand Instagram (@chatawards.lol). To change any of them:
    ```bash
-   npm run configure -- --github https://github.com/you/chatawards   # GitHub link in the footer
-   # brand Instagram already set: @chatawards.lol
+   npm run configure -- --github https://github.com/you/chatawards
    ```
    Everything is stored in `site.config.json`.
 3. **Set up the contact email.** Cloudflare Email Routing can forward `hello@your-domain.com` to your inbox for free.
@@ -111,6 +118,22 @@ Never send anything from a chat.
 - **Sharing:** phones get the native share sheet (WhatsApp, Instagram and others). Desktops download a PNG, a zip of every card, or the video.
 - **Android share target:** once installed, Chat Awards appears in WhatsApp's share menu when you export a chat. `sw.js` catches the file and the page opens straight into the cards.
 - **Offline:** after the first visit, the whole site works with no connection.
+
+## To do
+
+Roughly in order of how much they matter.
+
+- [ ] **Point chatawards.lol at the Pages project and make it the main address.** Set the registrar's nameservers to Cloudflare's, then add the domain under the project's Custom domains. Until this is done, every card, video end frame and share message says ChatAwards.lol while that address goes nowhere, so a shared card cannot bring anyone back. This is the most urgent thing on the list.
+- [ ] **Verify the registrar's "confirm your email" link,** or the domain gets suspended.
+- [ ] **Set up the contact address** `hello@chatawards.lol` with Cloudflare Email Routing (free), so the address already in `site.config.json` actually receives mail.
+- [ ] **Make the repository public,** or drop the GitHub link from the footer. The footer now links here, and that link 404s for everyone while the repository is private.
+- [ ] **Test on real phones.** An iPhone (export, Save to Files, pick the file, then Share to get images into Photos) and an Android phone (install, then Export chat and pick Chat Awards). Nothing below the simulator and desktop browsers has been tried yet.
+- [ ] **Show a placeholder instead of a phone number.** Members who are not saved as contacts appear in an export as `+91 98xxx xxxxx`, and the cards put that straight onto an image meant to be shared. They should read "Member 3" or similar.
+- [ ] **Check the video's audio in every browser.** The encoder prefers AAC and falls back to Opus. Opus inside an MP4 can play silently, or be refused outright, by iPhone Photos, WhatsApp and Instagram.
+- [ ] **Run the browser tests in WebKit and Firefox,** not only Chromium, with iPhone and Android device profiles.
+- [ ] **Record the export how-to videos** for the iPhone and Android tabs in step 1. Not knowing how to export a chat is the biggest thing standing between someone and their cards.
+- [ ] **Audit accessibility:** focus handling in the dialogs, screen-reader labels, and keyboard use in the card viewer.
+- [ ] **Decide about analytics.** Cloudflare Web Analytics loads a script from Cloudflare's servers, which contradicts the `connect-src 'self'` promise this project makes. Leave it off unless that can be squared honestly.
 
 ## Licence
 
