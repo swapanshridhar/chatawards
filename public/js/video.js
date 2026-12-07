@@ -1,0 +1,262 @@
+// Turns the cards into a short vertical video (720x1280, 30 fps) for Reels, Shorts and Status.
+// Runs on the device: WebCodecs + mp4-muxer where available, otherwise MediaRecorder.
+import { cardToCanvas, loadScript } from './exporter.js';
+import { renderMusic } from './music.js';
+
+const W = 720, H = 1280, FPS = 30, T = .45;
+const ease = t => 1 - Math.pow(1 - t, 3);
+const tick = () => new Promise(r => setTimeout(r, 0));
+const rr = (x, a, b, w, h, r) => x.roundRect ? x.roundRect(a, b, w, h, r) : x.rect(a, b, w, h);
+
+export const canVideo = () => typeof VideoEncoder !== 'undefined' ||
+  (typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream);
+
+async function endFrame(host, brand, tag) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  await Promise.all(['800 72px Unbounded', '700 40px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
+  x.fillStyle = '#ffe14d'; x.fillRect(0, 0, W, H);
+  const mark = new Image(); mark.src = new URL('../img/mark.svg', import.meta.url).href;
+  await mark.decode().catch(() => {});
+  if (mark.naturalWidth) x.drawImage(mark, W / 2 - 110, 330, 220, 220);
+  x.fillStyle = '#16130d'; x.textAlign = 'center';
+  x.font = '800 72px Unbounded, sans-serif'; x.fillText(brand, W / 2, 680);
+  x.font = '700 40px Figtree, sans-serif'; x.fillText('Everyone wins something.', W / 2, 750);
+  x.font = '800 38px Unbounded, sans-serif';
+  const tw = x.measureText(host).width + 70;
+  x.beginPath(); rr(x, W / 2 - tw / 2, 820, tw, 86, 43); x.fill();
+  x.fillStyle = '#ffe14d'; x.fillText(host, W / 2, 878);
+  x.fillStyle = '#16130d'; x.font = '700 30px Figtree, sans-serif'; x.fillText(tag ? `Tag us @${tag}` : 'Free. Private. Nothing uploaded.', W / 2, 970);
+  return c;
+}
+
+// Opening title: tells anyone who gets the video forwarded what they are watching.
+const JOKES = ['Nominees: everyone. Speeches: please keep them short.', 'Based on real messages. Names have not been changed.',
+  'No members were harmed in the making of these awards.', 'Phones down. The envelopes are open.', 'Please hold your applause until the end.',
+  'Everyone wins something. Some of you should be worried.'];
+const pick = (arr, seed) => arr[[...String(seed)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7) % arr.length];
+const fmtN = n => Number(n).toLocaleString('en-US');
+function fitFont(x, text, font, maxW, max, min) {
+  let size = max;
+  for (; size > min; size -= 2) { x.font = font(size); if (x.measureText(text).width <= maxW) break; }
+  x.font = font(size); return size;
+}
+function wrap(x, text, maxW, lines = 2) {
+  const words = text.split(/\s+/), out = [];
+  let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+  }
+  out.push(line);
+  if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, '') + '…'; }
+  return out;
+}
+async function titleFrame({ group = 'Our group', label = '', total = 0, people = 0, host = '', brand = 'Chat Awards', joke = '' }) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  await Promise.all(['800 72px Unbounded', '700 40px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
+  x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
+  // Spotlights from the top corners, like an awards night.
+  for (const [sx, ex] of [[-60, 470], [W + 60, 250]]) {
+    const g = x.createLinearGradient(sx, 0, ex, 1100);
+    g.addColorStop(0, 'rgba(255,225,77,.22)'); g.addColorStop(1, 'rgba(255,225,77,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(sx - 40, 0); x.lineTo(sx + 120, 0); x.lineTo(ex + 170, 1150); x.lineTo(ex - 170, 1150); x.closePath(); x.fill();
+  }
+  // Confetti, kept to the edges so it never covers the words.
+  let r = 99; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const cols = ['#ff4a1c', '#ffd23f', '#4cc9f0', '#c77dff', '#fff4e0', '#c6f432'];
+  for (let i = 0; i < 46; i++) {
+    const top = i % 2 === 0, px = rnd() * W, py = top ? 30 + rnd() * 170 : 1080 + rnd() * 170;
+    x.save(); x.translate(px, py); x.rotate(rnd() * Math.PI); x.fillStyle = cols[i % cols.length];
+    x.fillRect(-7, -3, 10 + rnd() * 10, 6 + rnd() * 4); x.restore();
+  }
+  x.textAlign = 'center';
+  const mark = new Image(); mark.src = new URL('../img/mark.svg', import.meta.url).href;
+  await mark.decode().catch(() => {});
+  if (mark.naturalWidth) x.drawImage(mark, W / 2 - 85, 255, 170, 170);
+  x.fillStyle = '#ffe14d'; x.font = '800 32px Figtree, sans-serif';
+  x.fillText(label && label !== 'All time' ? `PRESENTING THE ${label}` : 'PRESENTING THE ALL-TIME', W / 2, 225);
+  fitFont(x, brand.toUpperCase(), s => `800 ${s}px Unbounded, sans-serif`, 640, 86, 50);
+  x.fillText(brand.toUpperCase(), W / 2, 530);
+  x.fillStyle = '#fff4e0'; x.font = '700 34px Figtree, sans-serif'; x.fillText('for the members of', W / 2, 600);
+  // Group name on a cream card, one or two lines.
+  let gs = fitFont(x, group, s => `800 ${s}px Unbounded, sans-serif`, 560, 60, 34);
+  let gl = [group];
+  if (x.measureText(group).width > 560) { gl = wrap(x, group, 560, 2); gs = 34; }
+  const boxH = gl.length * gs * 1.2 + 56;
+  x.fillStyle = '#fff4e0'; x.beginPath(); rr(x, 50, 630, W - 100, boxH, 28); x.fill();
+  x.fillStyle = '#16130d';
+  gl.forEach((t, i) => x.fillText(t, W / 2, 630 + 28 + gs * .95 + i * gs * 1.2));
+  let y = 630 + boxH + 80;
+  x.fillStyle = '#ffe14d'; x.font = '800 40px Figtree, sans-serif';
+  x.fillText(`${fmtN(total)} messages · ${people} nominees`, W / 2, y);
+  x.fillStyle = '#fff4e0'; x.font = '600 34px Figtree, sans-serif';
+  for (const t of wrap(x, joke || pick(JOKES, group), 600, 2)) { y += 54; x.fillText(t, W / 2, y); }
+  if (host) { x.fillStyle = '#ffe14d'; x.font = '800 28px Unbounded, sans-serif'; x.fillText(host, W / 2, 1265 - 40); }
+  return c;
+}
+
+// Draws frame f of the video onto the 2D context.
+function painter(slides, per, endHold) {
+  const n = slides.length, total = Math.round((n * per + endHold) * FPS);
+  const draw = (x, f) => {
+    const t = f / FPS, i = Math.min(n, Math.floor(t / per)), u = t - i * per;
+    const img = i < n ? slides[i].img : slides.end;
+    const zoom = 1 + .03 * Math.min(1, u / per);
+    const put = (im, dx, s) => { x.save(); x.translate(W / 2 + dx, H / 2); x.scale(s, s); x.drawImage(im, -W / 2, -H / 2, W, H); x.restore(); };
+    x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
+    if (i === 0 && u < T) { // first card pops in
+      const e = ease(u / T); x.globalAlpha = e; put(img, 0, 1.12 - .12 * e); x.globalAlpha = 1;
+    } else if (u < T) { // push from the right
+      const e = ease(u / T), prev = slides[i - 1].img;
+      put(prev, -W * e, 1.03 - .06 * e);
+      put(img, W * (1 - e), .96 + .04 * e);
+    } else put(img, 0, zoom);
+    const o = slides[0].title ? 1 : 0, m = n - o; // the title screen gets no progress bar
+    if (i < n && i >= o) { // story progress bars
+      const gap = 6, bw = (W - 48 - gap * (m - 1)) / m, k = i - o;
+      for (let j = 0; j < m; j++) {
+        x.fillStyle = slides[i].fg; x.globalAlpha = .3;
+        x.beginPath(); rr(x, 24 + j * (bw + gap), 16, bw, 5, 3); x.fill();
+        const fill = j < k ? 1 : j > k ? 0 : Math.min(1, u / per);
+        if (fill) { x.globalAlpha = .95; x.beginPath(); rr(x, 24 + j * (bw + gap), 16, bw * fill, 5, 3); x.fill(); }
+      }
+      x.globalAlpha = 1;
+    }
+  };
+  return { draw, total };
+}
+
+// Picks an audio codec the browser can encode: AAC plays everywhere; Opus is the fallback (e.g. Linux).
+async function audioConfig(audio) {
+  if (!audio || typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
+  for (const [codec, kind] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+    const c = { codec, sampleRate: audio.sampleRate, numberOfChannels: 2, bitrate: 160000 };
+    try { if ((await AudioEncoder.isConfigSupported(c)).supported) return { cfg: c, kind }; } catch { /* try next */ }
+  }
+  return null;
+}
+
+async function encodeAudio(audio, cfg, muxer) {
+  let failed = null;
+  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { failed = e; } });
+  enc.configure(cfg);
+  const L = audio.getChannelData(0), R = audio.getChannelData(1), sr = audio.sampleRate, N = 1024;
+  for (let i = 0; i < L.length; i += N) {
+    if (failed) throw failed;
+    const n = Math.min(N, L.length - i), data = new Float32Array(n * 2);
+    data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / sr), data });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 50) await new Promise(r => setTimeout(r, 2));
+  }
+  await enc.flush(); enc.close();
+  if (failed) throw failed;
+}
+
+async function withWebCodecs(draw, total, onP, audio) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  const ac = await audioConfig(audio);
+  if (audio && !ac) return null; // can't add sound here: let MediaRecorder try, it records sound too
+  const tries = [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.31.08', 'vp9'], ['av01.0.05M.08', 'av1']];
+  let cfg = null, kind = null;
+  for (const [codec, k] of tries) {
+    const c = { codec, width: W, height: H, bitrate: 2.5e6, framerate: FPS };
+    if (k === 'avc') c.avc = { format: 'avc' };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; kind = k; break; } } catch { /* try next */ }
+  }
+  if (!cfg) return null;
+  const M = await loadScript(new URL('../vendor/mp4-muxer-5.2.2.js', import.meta.url).href, 'Mp4Muxer');
+  const target = new M.ArrayBufferTarget();
+  const muxer = new M.Muxer({ target, video: { codec: kind, width: W, height: H, frameRate: FPS },
+    ...(ac ? { audio: { codec: ac.kind, numberOfChannels: 2, sampleRate: audio.sampleRate } } : {}),
+    fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  if (ac) await encodeAudio(audio, ac.cfg, muxer);
+  let failed = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
+  enc.configure(cfg);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  for (let f = 0; f < total; f++) {
+    if (failed) throw failed;
+    draw(x, f);
+    const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    enc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+    frame.close();
+    while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
+    if (f % 10 === 0) { onP(f / total); await tick(); }
+  }
+  await enc.flush(); enc.close();
+  if (failed) throw failed;
+  muxer.finalize();
+  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: kind, audio: ac ? ac.kind : '' };
+}
+
+// Fallback: plays the frames in real time into MediaRecorder.
+async function withRecorder(draw, total, onP, audio, actx) {
+  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
+  const sound = !!(audio && actx && actx.createMediaStreamDestination);
+  const types = sound ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find(t => MediaRecorder.isTypeSupported(t));
+  if (!type) return null;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'); draw(x, 0);
+  const stream = cv.captureStream(FPS);
+  let src = null;
+  if (sound) {
+    const dest = actx.createMediaStreamDestination();
+    src = actx.createBufferSource(); src.buffer = audio; src.connect(dest);
+    stream.addTrack(dest.stream.getAudioTracks()[0]);
+    await actx.resume().catch(() => {});
+  }
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2.5e6, audioBitsPerSecond: 160000 });
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  rec.start(500);
+  if (src) src.start();
+  const t0 = performance.now();
+  await new Promise(done => {
+    const step = () => {
+      const f = Math.floor((performance.now() - t0) / 1000 * FPS);
+      if (f >= total) { done(); return; }
+      draw(x, f); onP(f / total);
+      setTimeout(step, 1000 / FPS / 2);
+    };
+    step();
+  });
+  rec.stop(); await stopped;
+  stream.getTracks().forEach(t => t.stop());
+  if (src) try { src.stop(); } catch { /* already ended */ }
+  const mp4 = type.startsWith('video/mp4');
+  return { blob: new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', codec: type, audio: sound ? 'recorded' : '' };
+}
+
+// music: add the generated soundtrack. seed: picks the beat's key and chords (the group name).
+// audioContext: an AudioContext made during the tap (needed by phones for the MediaRecorder fallback).
+// intro: { group, label, total, people } for the opening title screen (left out if not given).
+export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag = '', music = true, seed = '', audioContext = null, intro = null, onProgress = () => {} } = {}) {
+  const one = cards.length === 1;
+  const per = one ? 3.4 : 2.6;
+  const slides = [];
+  if (intro) slides.push({ img: await titleFrame({ ...intro, host, brand }), fg: '#ffe14d', title: true });
+  for (let i = 0; i < cards.length; i++) {
+    const cv = await cardToCanvas(cards[i], 2);
+    slides.push({ img: cv, fg: cards[i].fg || '#ffffff' });
+    onProgress(.3 * (i + 1) / cards.length);
+  }
+  slides.end = await endFrame(host, brand, tag);
+  const endHold = 1.8;
+  const { draw, total } = painter(slides, per, endHold);
+  let audio = null;
+  if (music) try { audio = await renderMusic({ per, cards: slides.length, endHold, seed }); } catch { audio = null; }
+  const p = f => onProgress(.3 + .7 * f);
+  // Best: fast WebCodecs with sound. Then real-time recording with sound. Last resort: a silent video.
+  const out = await withWebCodecs(draw, total, p, audio) || await withRecorder(draw, total, p, audio, audioContext)
+    || (audio ? await withWebCodecs(draw, total, p, null) : null);
+  if (audioContext) audioContext.close().catch(() => {});
+  if (!out) throw new Error('Video is not supported in this browser.');
+  onProgress(1);
+  return out;
+}
