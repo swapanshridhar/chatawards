@@ -63,15 +63,23 @@ function mark() {
   $('prev').disabled = cur === 0;
   $('next').disabled = cur === CARDS.length - 1;
 }
+// While go() is scrolling, the scroll listener waits for it to land: otherwise a quick Next then
+// Back read a halfway position and showed the wrong card. A swipe takes over again after 1 s.
+let aim = null;
 function go(i, smooth = true) {
   cur = Math.max(0, Math.min(CARDS.length - 1, i));
-  sc.scrollTo({ left: cur * sc.clientWidth, behavior: smooth && !reduced ? 'smooth' : 'auto' });
+  aim = { left: cur * sc.clientWidth, at: performance.now() };
+  sc.scrollTo({ left: aim.left, behavior: smooth && !reduced ? 'smooth' : 'auto' });
   mark();
 }
 let scrollT;
 sc.addEventListener('scroll', () => {
   clearTimeout(scrollT);
-  scrollT = setTimeout(() => { const i = Math.round(sc.scrollLeft / Math.max(1, sc.clientWidth)); if (i !== cur) { cur = i; mark(); } }, 60);
+  scrollT = setTimeout(() => {
+    if (aim && performance.now() - aim.at < 1000) { if (Math.abs(sc.scrollLeft - aim.left) > 2) return; }
+    aim = null;
+    const i = Math.round(sc.scrollLeft / Math.max(1, sc.clientWidth)); if (i !== cur) { cur = i; mark(); }
+  }, 60);
 });
 sc.addEventListener('click', e => {
   const r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
