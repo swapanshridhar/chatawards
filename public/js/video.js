@@ -4,6 +4,12 @@ import { cardToCanvas, loadScript } from './exporter.js';
 import { renderMusic } from './music.js';
 
 const W = 720, H = 1280, FPS = 30, T = .45;
+// Safe zone. Instagram Reels and Stories and WhatsApp Status draw their own buttons over the top,
+// the bottom and the lower right of a vertical video. Every screen is scaled into the area they
+// leave clear, and the margins are filled with that screen's own colour, so it still reads as one
+// full-screen card with nothing important under the app's buttons.
+const SAFE_TOP = .11, SAFE_BOTTOM = .2;
+const SH = H * (1 - SAFE_TOP - SAFE_BOTTOM), K = SH / H, SY = H * SAFE_TOP + SH / 2;
 const ease = t => 1 - Math.pow(1 - t, 3);
 const tick = () => new Promise(r => setTimeout(r, 0));
 const rr = (x, a, b, w, h, r) => x.roundRect ? x.roundRect(a, b, w, h, r) : x.rect(a, b, w, h);
@@ -114,17 +120,20 @@ function painter(slides, per, endHold) {
   const n = slides.length, total = Math.round((n * per + endHold) * FPS);
   const draw = (x, f) => {
     const t = f / FPS, i = Math.min(n, Math.floor(t / per)), u = t - i * per;
-    const img = i < n ? slides[i].img : slides.end;
+    const sl = i < n ? slides[i] : slides.end;
     const zoom = 1 + .03 * Math.min(1, u / per);
-    const put = (im, dx, s) => { x.save(); x.translate(W / 2 + dx, H / 2); x.scale(s, s); x.drawImage(im, -W / 2, -H / 2, W, H); x.restore(); };
+    const put = (o, dx, s) => {
+      x.save(); x.translate(dx, 0); x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
+      x.translate(W / 2, SY); x.scale(K * s, K * s); x.drawImage(o.img, -W / 2, -H / 2, W, H); x.restore();
+    };
     x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
     // The first frame must already show the first screen in full: WhatsApp, iPhone Photos and
     // others use it as the video's thumbnail, and a fade from black made that thumbnail black.
     if (i > 0 && u < T) { // push from the right
-      const e = ease(u / T), prev = slides[i - 1].img;
+      const e = ease(u / T), prev = slides[i - 1];
       put(prev, -W * e, 1.03 - .06 * e);
-      put(img, W * (1 - e), .96 + .04 * e);
-    } else put(img, 0, zoom);
+      put(sl, W * (1 - e), .96 + .04 * e);
+    } else put(sl, 0, zoom);
     const o = slides[0].title ? 1 : 0, m = n - o; // the title screen gets no progress bar
     if (i < n && i >= o) { // story progress bars
       const gap = 6, bw = (W - 48 - gap * (m - 1)) / m, k = i - o;
@@ -257,14 +266,14 @@ export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag =
   const one = cards.length === 1;
   const per = one ? 3.4 : 2.6;
   const slides = [];
-  if (intro) slides.push({ img: await titleFrame({ ...intro, host, brand }), fg: '#ffe14d', title: true });
+  if (intro) slides.push({ img: await titleFrame({ ...intro, host, brand }), bg: '#ffe14d', fg: '#16130d', title: true });
   for (let i = 0; i < cards.length; i++) {
     stop();
     const cv = await cardToCanvas(cards[i], 2);
-    slides.push({ img: cv, fg: cards[i].fg || '#ffffff' });
+    slides.push({ img: cv, bg: cards[i].bg || '#16130d', fg: cards[i].fg || '#ffffff' });
     onProgress(.3 * (i + 1) / cards.length);
   }
-  slides.end = await endFrame(host, brand, tag);
+  slides.end = { img: await endFrame(host, brand, tag), bg: '#ffe14d' };
   const endHold = 1.8;
   const { draw, total } = painter(slides, per, endHold);
   let audio = null;
