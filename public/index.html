@@ -238,6 +238,21 @@
       <li><b>Only text.</b> Photos and voice notes in an export are never opened.</li>
       <li><b>Nothing kept.</b> No accounts, no cookies, no copy of your chat. Close the tab and it's gone.</li>
     </ul>
+    <details class="under">
+      <summary>How that is enforced, for the technically curious</summary>
+      <div>
+        <p>Most sites ask you to trust a privacy promise. This one can be checked in about ten seconds.</p>
+        <ul>
+          <li><b>The browser enforces it, not us.</b> This page is served with <code>Content-Security-Policy: connect-src 'self'</code>. That tells your browser to refuse any connection this page tries to make to another address. Read the response headers yourself, or open your browser's network tab while you make your cards: there is nothing to see.</li>
+          <li><b>No backend exists to upload to.</b> Chat Awards is static files on a CDN. There is no server that receives anything, no database, no account system, no analytics and no AI model.</li>
+          <li><b>Gigabyte exports never load into memory.</b> A &ldquo;with media&rdquo; export can be several GB. The zip's central directory is read from the end of the file and only the chat text is sliced out, so your photos are never decompressed, let alone read.</li>
+          <li><b>The video is made on your device.</b> Each card is drawn to a canvas and encoded to H.264 at 720&times;1280 with WebCodecs, falling back to MediaRecorder where that is missing. The music is generated in the browser from scratch; there are no audio files to fetch.</li>
+          <li><b>The cards are HTML.</b> They are laid out at 360&times;640 and rendered to 1080&times;1920 images in the page with html2canvas. No image is sent anywhere to be made.</li>
+          <li><b>It works with the network off.</b> After the first visit the whole site is cached, which is only possible because nothing it does needs a server.</li>
+        </ul>
+        <p>One more, about the words rather than the data: every award is written so the person named can read it aloud in their family group and feel good. That is enforced too &mdash; an automated test fails the build if any card shows a word that puts someone down.</p>
+      </div>
+    </details>
   </div>
 </section>
 

@@ -123,7 +123,7 @@ Never send anything from a chat.
 
 Roughly in order of how much they matter.
 
-- [ ] **Point chatawards.lol at the Pages project and make it the main address.** Set the registrar's nameservers to Cloudflare's, then add the domain under the project's Custom domains. Until this is done, every card, video end frame and share message says ChatAwards.lol while that address goes nowhere, so a shared card cannot bring anyone back. This is the most urgent thing on the list.
+- [ ] **Point chatawards.lol at the Pages project and make it the main address.** Set the registrar's nameservers to Cloudflare's, then add the domain under the project's Custom domains. Until this is done, every card, video end frame and share message says ChatAwards.lol while that address goes nowhere, so a shared card cannot bring anyone back. This is the most urgent thing on the list. It is currently waiting on the registrar to finish reviewing the registration, so the nameservers cannot be changed yet.
 - [ ] **Verify the registrar's "confirm your email" link,** or the domain gets suspended.
 - [ ] **Set up the contact address** `hello@chatawards.lol` with Cloudflare Email Routing (free), so the address already in `site.config.json` actually receives mail.
 - [ ] **Make the repository public,** or drop the GitHub link from the footer. The footer now links here, and that link 404s for everyone while the repository is private.
@@ -134,6 +134,19 @@ Roughly in order of how much they matter.
 - [ ] **Record the export how-to videos** for the iPhone and Android tabs in step 1. Not knowing how to export a chat is the biggest thing standing between someone and their cards.
 - [ ] **Audit accessibility:** focus handling in the dialogs, screen-reader labels, and keyboard use in the card viewer.
 - [ ] **Decide about analytics.** Cloudflare Web Analytics loads a script from Cloudflare's servers, which contradicts the `connect-src 'self'` promise this project makes. Leave it off unless that can be squared honestly.
+
+## About
+
+Chat Awards was built and shipped by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)) as a privacy-first consumer product, built and launched inside the few weeks of "Wrapped" season.
+
+What is worth a look if you are reading this as engineering rather than as a toy:
+
+- **The privacy claim is enforced, not asserted.** The site is served with `Content-Security-Policy: connect-src 'self'`, so the browser itself refuses any connection to another address. It is checkable from the response headers in seconds, and it is why the whole thing still works in airplane mode.
+- **Multi-gigabyte exports never load into memory.** A "with media" export can be several GB. The zip's central directory is read from the end of the file and only the chat text is sliced out.
+- **The video is encoded on the device.** H.264 at 720x1280 via WebCodecs, with a MediaRecorder fallback, and a music track generated in the browser rather than shipped as an audio file.
+- **The tone is a build constraint.** A unit test reads the visible text of every card in all seven regions and fails the build if any of them shows a word that puts someone down.
+
+No backend, no database, no account, no analytics, no AI model.
 
 ## Licence
 
