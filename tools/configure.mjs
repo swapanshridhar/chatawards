@@ -32,10 +32,13 @@ const mine = [
   ...Object.entries(authorLinks).filter(([, v]) => v).map(([k, v]) => link(v, NAMES[k] || k)),
   ...(github ? [link(github, 'GitHub', 'noopener')] : []),
 ];
-const social = mine.length ? `<span class="me">${mine.join('')}</span>` : '';
+// Separators are real text, so the links read correctly even before the stylesheet loads.
+const sep = t => `<span aria-hidden="true">${t}</span>`;
+const social = mine.length ? `<span class="me"> ${sep('(')}${mine.join(sep(' | '))}${sep(')')}</span>` : '';
 // The site's own Instagram: a clear call to follow, plus the ask for people posting their cards.
+const ig = brandInstagram ? `https://www.instagram.com/${esc(brandInstagram)}` : '';
 const brand = brandInstagram
-  ? `<p class="follow"><a class="btn sm" href="https://www.instagram.com/${esc(brandInstagram)}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a></p><p class="small">Posting your cards? Tag @${esc(brandInstagram)}.</p>`
+  ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><p class="tag">Posting your cards? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>`
   : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
 // User first (the group is the star), and "built" so the author is clearly the builder.
 const byline = author ? `Starring your group. Built with ❤️ by <b>${esc(author)}</b>` : 'Starring your group. Built with ❤️';

@@ -417,8 +417,13 @@ p{margin:0}
 .by{display:grid;gap:6px}
 .by p:first-child{font-weight:700}
 .social{display:flex;flex-wrap:wrap;gap:14px}
-.byline .me{display:inline-flex;flex-wrap:wrap;gap:4px 16px;margin-left:14px}
-.follow{margin-top:10px}
+.byline .me{font-weight:700}
+.byline .me span{opacity:.6}
+/* Follow row: its own line under the footer, centred */
+.foot-follow{flex-basis:100%;display:grid;justify-items:center;gap:12px;text-align:center;margin-top:6px;padding-top:24px;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.foot-follow .tag{font-size:15px;margin:0}
+.foot-follow .tag a{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:999px;background:#ffe14d;color:#16130d;text-decoration:none}
+.foot-follow .small{margin:0}
 .pc-quote{font:800 15px/1.25 Figtree,system-ui,sans-serif;margin-top:6px}
 .c-likely{display:grid;gap:12px}
 .c-likely div{display:flex;gap:12px;align-items:center}
