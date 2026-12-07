@@ -30,9 +30,9 @@ Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heart
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
-Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy makes that enforceable: the page cannot connect to any other address.
+Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy blocks the page from connecting to any other address.
 
-## What's in the box
+## Project layout
 
 ```
 public/              the whole website (static, no build step)
@@ -98,16 +98,14 @@ The workflow was also walked through by hand on the iPhone 17 Pro Simulator (iOS
 
 ## About
 
-Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)): a privacy-first consumer product, launched in December 2026. It was made with Claude Code as a coding assistant, under the author's direction on product, tone and privacy.
+Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)). It launched in December 2026. It was made with Claude Code as a coding assistant, under the author's direction on product, tone and privacy.
 
-What is worth a look if you are reading this as engineering rather than as a toy:
+Technical notes:
 
-- **The privacy claim is enforced, not asserted.** The site is served with `Content-Security-Policy: connect-src 'self'`, so the browser itself refuses any connection to another address. It is checkable from the response headers in seconds, and it is why the whole thing still works in airplane mode.
-- **Multi-gigabyte exports never load into memory.** A "with media" export can be several GB. The zip's central directory is read from the end of the file and only the chat text is sliced out.
-- **The video is encoded on the device.** H.264 at 720x1280 via WebCodecs, with a MediaRecorder fallback, and a music track generated in the browser rather than shipped as an audio file.
-- **The tone is a build constraint.** A unit test reads the visible text of every card in all seven regions and fails the build if any of them shows a word that puts someone down.
-
-No backend, no database, no account, no analytics, no AI model.
+- **The browser enforces the privacy promise.** The site sends `Content-Security-Policy: connect-src 'self'`, so the page can't connect to any other address. Anyone can check this in the response headers.
+- **Big exports stay out of memory.** A "with media" export can be several GB. The zip's directory is read from the end of the file, and only the chat text is pulled out.
+- **Videos are made on the device.** H.264 at 720x1280 through WebCodecs, with a MediaRecorder fallback, and music generated in the browser instead of an audio file.
+- **A test checks the tone.** It reads every card in all seven regions and fails if any card shows a word that puts someone down.
 
 ## Licence
 
