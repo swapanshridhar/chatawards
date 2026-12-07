@@ -6,10 +6,9 @@
 
 <p align="center"><b>Your group chat's awards. Everyone wins something.</b></p>
 
-<p align="center">
-  <a href="https://chatawards.lol"><b>Try it free at chatawards.lol</b></a><br>
-  Nothing to install, no sign-up, and your chat never leaves your phone.
-</p>
+<h3 align="center"><a href="https://chatawards.lol">👉 Try it free at chatawards.lol</a></h3>
+
+<p align="center">Nothing to install, no sign-up, and your chat never leaves your phone.</p>
 
 <p align="center">
   <img src="docs/media/phone-1-landing.png" width="31%" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
@@ -80,7 +79,7 @@ Every change runs three suites before it ships (December 2026 counts):
 
 - **46 unit tests** (`npm test`): the parser on iPhone and Android exports from phones set to many languages (Arabic and Indian digits, localized system notes), the stats, every card in all seven regions, two-person chats, and a tone check that fails the build if any card shows a word that puts someone down.
 - **107 browser checks** (`npm run e2e`, Chromium): upload, the story player, every card style, saving and sharing, offline use, the Android share target, and the video. The exported MP4 is checked with ffprobe for H.264 video and an audible music track.
-- **259 checks across five setups** (`npm run journeys`): the whole workflow and every button on laptop Chrome, Firefox and Safari (WebKit), an Android phone (Chrome) and an iPhone (WebKit), each with its own screen size and touch input.
+- **269 checks across five setups** (`npm run journeys`): the whole workflow and every button on laptop Chrome, Firefox and Safari (WebKit), an Android phone (Chrome) and an iPhone (WebKit), each with its own screen size and touch input.
 
 The workflow was also walked through by hand on the iPhone 17 Pro Simulator (iOS 26.3, real Mobile Safari): export steps, upload from Files, every card style, Save, Share and video. That run caught an iPhone-only bug where video encoding stalled forever; the site now tests each video format on a few frames before using it.
 
@@ -98,9 +97,7 @@ The workflow was also walked through by hand on the iPhone 17 Pro Simulator (iOS
 
 ## About
 
-Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)). It is a privacy-first consumer product, launched in December 2026.
-
-Built by Swapan Shridhar, with Claude Code as a coding assistant. He set the direction and made the calls on product, tone and privacy; much of the code was written under his direction.
+Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)): a privacy-first consumer product, launched in December 2026. It was made with Claude Code as a coding assistant, under the author's direction on product, tone and privacy.
 
 What is worth a look if you are reading this as engineering rather than as a toy:
 
