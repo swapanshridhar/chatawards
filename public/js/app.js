@@ -155,10 +155,7 @@ function closePlayer() {
   document.body.style.overflow = '';
   cancelAnimationFrame(pRaf);
   if (lastFocus) lastFocus.focus();
-  // First close after an upload: land on step 3, the choices.
-  if (goStep3) { goStep3 = false; $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }
 }
-let goStep3 = false;
 $('pclose').onclick = closePlayer;
 $('ptapl').onclick = () => { if (!held) pShow(pi - 1); };
 $('ptapr').onclick = () => { if (!held) { if (pi < CARDS.length - 1) pShow(pi + 1); else pPause(true); } };
@@ -248,10 +245,11 @@ async function useText(text, name) {
   $('filebtn').textContent = 'Choose a different chat';
   $('drop-hint').hidden = true;
   installTip();
-  goStep3 = true;
   if (navigator.vibrate) navigator.vibrate(30);
   track('cards_made');
-  openPlayer(0);
+  // Land on the choices with the cards and every action right below them, instead of opening
+  // a fullscreen player on top that hides them. Fullscreen stays one tap away ("Play fullscreen").
+  requestAnimationFrame(() => $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
 }
 
 $('file').onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };

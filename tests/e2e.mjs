@@ -50,18 +50,27 @@ ok(await page.locator('#me option').count() === 1, 'watching the sample adds no 
 
 await page.setInputFiles('#file', zipPath);
 await page.waitForSelector('#loader:not([hidden])');
-await page.waitForSelector('#player:not([hidden])', { timeout: 15000 });
+// After an upload the page lands on the choices, with the cards and every action right below:
+// no fullscreen player opens on top of them.
+await page.waitForFunction(() => !document.getElementById('step3').classList.contains('locked'), null, { timeout: 15000 });
+await page.waitForTimeout(900);
 ok((await page.inputValue('#gname')) === 'Hostel 4B', 'big zip read via its directory; group name taken from the file name');
+ok(await page.locator('#player').isHidden(), 'after the upload no fullscreen player covers the choices');
+ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked'))) && await page.locator('#me option').count() === 8 && (await page.locator('#loaded').innerText()).includes('Hostel 4B'),
+  'after the upload, steps 3 and 4 open with the chat\'s own 7 names');
+ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'the upload lands on step 3, the choices');
+ok(await page.locator('.slide').count() >= 11 && await page.locator('#save').isVisible() && await page.locator('#play').isVisible(),
+  'the cards and their actions are on the page without opening anything');
+// Fullscreen is one tap away, and still plays as stories.
+await page.click('#play');
+await page.waitForSelector('#player:not([hidden])');
 const segs = await page.locator('#psegs i').count();
-ok(segs >= 11, `player shows ${segs} cards`);
+ok(segs >= 11, `Play fullscreen shows ${segs} cards`);
 await page.waitForTimeout(6600);
 ok(await page.locator('#psegs i.done').count() >= 1, 'player auto-advances');
 await page.screenshot({ path: OUT + 'player-yours.png' });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
-ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked'))) && await page.locator('#me option').count() === 8 && (await page.locator('#loaded').innerText()).includes('Hostel 4B'),
-  'after the upload, steps 3 and 4 open with the chat\'s own 7 names');
-ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'closing the first preview lands on step 3');
 await page.screenshot({ path: OUT + 'desktop-steps.png', fullPage: true });
 
 const [one] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
@@ -152,7 +161,7 @@ await page.evaluate(async text => {
   await fetch('share-target', { method: 'POST', body: fd });
 }, makeChat(GROUPS.office, new Date().getFullYear()));
 await page.goto(base + '?shared=1');
-await page.waitForSelector('#player:not([hidden])', { timeout: 15000 });
+await page.waitForFunction(() => !document.getElementById('step3').classList.contains('locked'), null, { timeout: 15000 });
 ok((await page.inputValue('#gname')) === 'Office Chai', 'shared file from WhatsApp opens straight into cards');
 await ctx.close();
 
