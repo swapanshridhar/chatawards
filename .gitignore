@@ -10,3 +10,4 @@ node_modules/
 private/
 tests/out/
 private-backup-*.zip
+.claude/settings.local.json
