@@ -420,7 +420,13 @@ p{margin:0}
 .byline .me{font-weight:700}
 /* Never split the name or the links group; on phones give each part its own line. */
 .byline .built,.byline .me{white-space:nowrap}
-@media (max-width:640px){.byline .star,.byline .me{display:block}}
+@media (max-width:640px){
+  .byline .star,.byline .me{display:block}
+  /* Phones: one centred column for the whole footer, so the alignment never changes halfway down. */
+  .foot{flex-direction:column;align-items:center;text-align:center}
+  .foot nav{justify-content:center}
+  .by{justify-items:center}
+}
 .byline .me span{opacity:.6}
 /* Follow row: its own line under the footer, centred */
 .foot-follow{flex-basis:100%;display:grid;justify-items:center;gap:12px;text-align:center;margin-top:6px;padding-top:24px;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}
