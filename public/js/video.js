@@ -163,8 +163,31 @@ async function encodeAudio(audio, cfg, muxer) {
     enc.encode(ad); ad.close();
     if (enc.encodeQueueSize > 50) await new Promise(r => setTimeout(r, 2));
   }
-  await enc.flush(); enc.close();
+  await within(enc.flush(), STALL_MS); enc.close();
   if (failed) throw failed;
+}
+
+const STALL_MS = 8000;
+// Rejects if a promise takes longer than ms (an encoder that never answers).
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('The video encoder stopped responding.')), ms))]);
+// Some browsers say a codec is supported but never output a frame (iOS Safari with H.264 High
+// profile): encode a few frames first and only use the codec if they come out.
+async function encodes(cfg) {
+  let out = 0, enc;
+  try {
+    enc = new VideoEncoder({ output: () => { out++; }, error: () => {} });
+    enc.configure(cfg);
+    const cv = document.createElement('canvas'); cv.width = cfg.width; cv.height = cfg.height;
+    const x = cv.getContext('2d');
+    for (let f = 0; f < 3; f++) {
+      x.fillStyle = f % 2 ? '#ffe14d' : '#16130d'; x.fillRect(0, 0, cfg.width, cfg.height);
+      const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS) });
+      enc.encode(frame, { keyFrame: f === 0 }); frame.close();
+    }
+    await within(enc.flush(), 1500);
+    return out > 0;
+  } catch { return false; }
+  finally { try { enc && enc.close(); } catch { /* already closed */ } }
 }
 
 async function withWebCodecs(draw, total, onP, audio) {
@@ -172,13 +195,15 @@ async function withWebCodecs(draw, total, onP, audio) {
   const ac = await audioConfig(audio);
   if (audio && !ac) return null; // can't add sound here: let MediaRecorder try, it records sound too
   const tries = [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.31.08', 'vp9'], ['av01.0.05M.08', 'av1']];
-  let cfg = null, kind = null;
-  for (const [codec, k] of tries) {
+  // Test every codec at once (a broken one only costs its timeout once), then take the best that works.
+  const ok = await Promise.all(tries.map(async ([codec, k]) => {
     const c = { codec, width: W, height: H, bitrate: 2.5e6, framerate: FPS };
     if (k === 'avc') c.avc = { format: 'avc' };
-    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; kind = k; break; } } catch { /* try next */ }
-  }
-  if (!cfg) return null;
+    try { return (await VideoEncoder.isConfigSupported(c)).supported && await encodes(c) ? [c, k] : null; } catch { return null; }
+  }));
+  const pick = ok.find(Boolean);
+  if (!pick) return null;
+  const [cfg, kind] = pick;
   const M = await loadScript(new URL('../vendor/mp4-muxer-5.2.2.js', import.meta.url).href, 'Mp4Muxer');
   const target = new M.ArrayBufferTarget();
   const muxer = new M.Muxer({ target, video: { codec: kind, width: W, height: H, frameRate: FPS },
@@ -197,11 +222,17 @@ async function withWebCodecs(draw, total, onP, audio) {
       const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       enc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
       frame.close();
-      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
+      // Wait for the encoder to catch up, but never forever: a stalled encoder ends in an error.
+      for (let waited = 0; enc.encodeQueueSize > 6; waited += 5) {
+        if (waited > STALL_MS) throw new Error('The video encoder stopped responding.');
+        if (waited % 100 === 0) onP(f / total); // also notices Cancel
+        await new Promise(r => setTimeout(r, 5));
+      }
       if (f % 10 === 0) { onP(f / total); await tick(); }
     }
+    await within(enc.flush(), STALL_MS);
   } catch (e) { try { enc.close(); } catch { /* already closed */ } throw e; }
-  await enc.flush(); enc.close();
+  enc.close();
   if (failed) throw failed;
   muxer.finalize();
   return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: kind, audio: ac ? ac.kind : '' };
@@ -273,8 +304,10 @@ export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag =
   stop();
   const p = f => { stop(); onProgress(.3 + .7 * f); };
   // Best: fast WebCodecs with sound. Then real-time recording with sound. Last resort: a silent video.
-  const out = await withWebCodecs(draw, total, p, audio) || await withRecorder(draw, total, p, audio, audioContext, signal)
-    || (audio ? await withWebCodecs(draw, total, p, null) : null);
+  // A method that fails (not cancelled) hands over to the next one.
+  const attempt = async fn => { try { return await fn(); } catch (e) { if (e && e.name === 'AbortError') throw e; return null; } };
+  const out = await attempt(() => withWebCodecs(draw, total, p, audio)) || await attempt(() => withRecorder(draw, total, p, audio, audioContext, signal))
+    || (audio ? await attempt(() => withWebCodecs(draw, total, p, null)) : null);
   if (audioContext) audioContext.close().catch(() => {});
   if (!out) throw new Error('Video is not supported in this browser.');
   onProgress(1);

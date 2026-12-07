@@ -366,7 +366,8 @@ function job(title) {
 const imgPreview = blob => { const i = new Image(); i.src = URL.createObjectURL(blob); i.alt = 'Your card. Tap to enlarge.'; i.className = 'zoomable'; i.onclick = () => document.querySelector('.mbox').classList.toggle('zoom'); return i; };
 const vidPreview = blob => {
   const v = document.createElement('video');
-  v.src = URL.createObjectURL(blob); v.controls = true; v.playsInline = true; v.loop = true;
+  // '#t=0.01' makes iPhones show the first frame (the title screen) instead of a black box.
+  v.src = URL.createObjectURL(blob) + '#t=0.01'; v.preload = 'metadata'; v.controls = true; v.playsInline = true; v.loop = true;
   return v;
 };
 // Something is made: a preview, Download (always works) and Share (where this device can share files).
