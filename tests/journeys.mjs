@@ -177,6 +177,7 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       ok(who, (await $(`.slide ${st === 'stories' ? '' : sel}`.trim()).count()) > 0 && await $(`[data-style="${st}"]`).getAttribute('aria-pressed') === 'true', `style "${st}" shows its cards`);
     }
 
+    ok(who, (await $('.slide').first().innerText()).includes('Tag @chatawards.lol'), 'cards carry "Tag @chatawards.lol" in the footer');
     // Save, Save all (Share opens the system share sheet, which a test browser can't show: covered on the simulator)
     const one = await saved('#save');
     ok(who, !!one, `Save this card works (${one})`);
@@ -185,6 +186,8 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
       ok(who, w === 1080 && h === 1920, `the saved card is a 1080x1920 image (${w}x${h})`);
     }
+    const st = await $('#sstatus').innerText();
+    if (/^Saved/.test(st)) ok(who, st.includes('Tag @chatawards.lol'), 'after saving, it asks to tag @chatawards.lol');
     // Where the browser can share files, Save all opens the share sheet (which a test browser can't
     // show), so check the sheet would get every card; elsewhere it downloads a zip.
     const shares = await page.evaluate(() => { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }); } catch { return false; } });
@@ -219,6 +222,7 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       ]).catch(() => 'hung');
       ok(who, outcome !== 'hung', `Make video finishes (${outcome}, ${Math.round((Date.now() - t0) / 1000)} s)`);
       if (outcome === 'ready') {
+        ok(who, (await $('.tag-cta').innerText()).includes('@chatawards.lol'), 'the video is ready with a "Tag @chatawards.lol" reminder');
         const f = await Promise.all([page.waitForEvent('download', { timeout: 30000 }).then(d => d.suggestedFilename()).catch(() => null), $('#mdownload').click()]).then(r => r[0]);
         ok(who, /\.(mp4|webm)$/.test(f || ''), `the video downloads (${f})`);
         if (await $('#mdone').isVisible()) await $('#mdone').click();
