@@ -14,7 +14,8 @@
     "release": "node tools/release.mjs",
     "deploy": "npm test && npm run release && npx wrangler pages deploy public --project-name chatawards --branch main",
     "carousels": "node tools/render-carousels.mjs",
-    "reels": "node tools/render-reels.mjs"
+    "reels": "node tools/render-reels.mjs",
+    "journeys": "node tests/journeys.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

@@ -39,4 +39,4 @@ WhatsApp group chat awards website (started as "Groupie", a Wrapped-style idea).
 - Link previews: `functions/_middleware.js` (Cloudflare Pages edge script, home page only via `public/_routes.json`) points og:image at `img/og/<region>.png` using the visitor's country (`regionOfCountry` in `region.js`). Keep the country list in line with the time-zone rules; a test checks they agree. Free plan: 100k runs/day.
 - Names on cards stay on one line: `fitName()` in `cards.js` shrinks them, then uses the first name, then cuts with "…".
 - After changing cards: `npm run assets` re-renders example images and marketing stories.
-- Tests: `npm test`, then `npm run e2e` (needs Playwright with Chromium, and ffprobe for the video check).
+- Tests: `npm test`, then `npm run e2e` (needs Playwright with Chromium, and ffprobe for the video check), then `npm run journeys` (the whole workflow and every button on laptop Chrome, Firefox and Safari/WebKit, an Android phone and an iPhone; `npm run journeys -- firefox` runs one).
