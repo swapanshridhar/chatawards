@@ -1,0 +1,462 @@
+import { SITE } from './config.js';
+import { parse, groupNameFromFile } from './parser.js';
+import { analyze, fmt } from './analyze.js';
+import { buildCards, buildReceipt, buildLabel, buildPlayers, buildReport, buildPoster, recap } from './cards.js';
+import { makeChat, groupsFor } from './sample.js';
+import { region } from './region.js';
+const GROUPS = groupsFor(region); // sample groups with names from the visitor's region
+import { chatFromZip, cardToBlob, zipFiles, canShareFiles, shareFiles, saveFile, loadScript } from './exporter.js';
+import { canVideo } from './video.js';
+
+const $ = id => document.getElementById(id);
+const YEAR = new Date().getFullYear();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Hook for privacy-friendly event counts later (never chat content).
+const track = () => {};
+
+const state = { all: [], group: '', useYear: true, blur: false, sample: true, style: 'stories', me: '' };
+let S = null, CARDS = [], cur = 0;
+const blobs = new Map();
+
+document.querySelectorAll('.yr').forEach(e => { e.textContent = YEAR; });
+$('r-year').textContent = YEAR;
+
+/* ---------- inline viewer ---------- */
+const sc = $('scroller');
+function render(keepIndex) {
+  S = analyze(state.all, state.useYear ? YEAR : null);
+  if (state.useYear && S.total < 30 && state.all.length >= 30) {
+    state.useYear = false; setRange();
+    S = analyze(state.all, null);
+    status(`Not much from ${YEAR} in this chat, so these cards cover all time.`);
+  }
+  fillMe();
+  const opts = { group: state.group || 'Our group', blur: state.blur, host: SITE.display, me: state.me };
+  const build = { stories: buildCards, players: buildPlayers, report: (s, o) => [buildReport(s, o)], poster: (s, o) => [buildPoster(s, o)], receipt: (s, o) => [buildReceipt(s, o)], label: (s, o) => [buildLabel(s, o)] };
+  CARDS = (build[state.style] || buildCards)(S, opts).filter(Boolean);
+  sc.innerHTML = CARDS.map((c, i) => `<div class="slide" data-i="${i}"><div class="slot">${c.html}</div></div>`).join('');
+  $('segs').innerHTML = CARDS.map(() => '<i><b></b></i>').join('');
+  $('saveall').textContent = (shareCapable ? 'Share all ' : 'Save all ') + CARDS.length;
+  $('saveall').hidden = CARDS.length < 2;
+  $('share').textContent = CARDS.length < 2 ? 'Share image' : 'Share this card';
+  $('save').textContent = CARDS.length < 2 ? 'Save image' : 'Save this card';
+  fit();
+  go(keepIndex ? Math.min(cur, CARDS.length - 1) : 0, false);
+}
+// "You are" picker: everyone in the chat, busiest first.
+function fillMe() {
+  const sel = $('me'), names = (S.people || []).map(p => p.n);
+  const sig = names.join('\n');
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig;
+    sel.innerHTML = '<option value="">Pick your name to get your own card</option>' + names.map(n => `<option>${n.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</option>`).join('');
+  }
+  if (state.me && !names.includes(state.me)) state.me = '';
+  sel.value = state.me;
+}
+function fit() { sc.style.setProperty('--k', Math.min(1, (sc.clientWidth - 6) / 360).toFixed(4)); }
+function mark() {
+  [...$('segs').children].forEach((el, i) => el.classList.toggle('on', i <= cur));
+  $('count').textContent = `${cur + 1} / ${CARDS.length}`;
+  $('prev').disabled = cur === 0;
+  $('next').disabled = cur === CARDS.length - 1;
+}
+function go(i, smooth = true) {
+  cur = Math.max(0, Math.min(CARDS.length - 1, i));
+  sc.scrollTo({ left: cur * sc.clientWidth, behavior: smooth && !reduced ? 'smooth' : 'auto' });
+  mark();
+}
+let scrollT;
+sc.addEventListener('scroll', () => {
+  clearTimeout(scrollT);
+  scrollT = setTimeout(() => { const i = Math.round(sc.scrollLeft / Math.max(1, sc.clientWidth)); if (i !== cur) { cur = i; mark(); } }, 60);
+});
+sc.addEventListener('click', e => {
+  const r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+  if (x < .3) go(cur - 1); else if (x > .7) go(cur + 1);
+});
+sc.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
+});
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+const viewerRO = new ResizeObserver(() => { fit(); sc.scrollTo({ left: cur * sc.clientWidth }); });
+viewerRO.observe(sc);
+
+/* ---------- fullscreen story player ---------- */
+const player = $('player'), pslot = $('pslot'), pstage = $('pstage');
+const DURATION = 6000;
+let pi = 0, pStart = 0, pElapsed = 0, pPaused = false, pRaf = 0, lastFocus = null, holdT = 0, held = false;
+function pFit() {
+  const w = pstage.clientWidth - 8, h = pstage.clientHeight - 8;
+  player.style.setProperty('--pk', Math.max(.4, Math.min(w / 360, h / 640, 1.6)).toFixed(4));
+}
+function pShow(i) {
+  pi = Math.max(0, Math.min(CARDS.length - 1, i));
+  pslot.innerHTML = CARDS[pi].html;
+  countUp(pslot);
+  [...$('psegs').children].forEach((el, j) => { el.classList.toggle('done', j < pi); el.firstChild.style.width = j < pi ? '100%' : '0'; });
+  pElapsed = 0; pStart = performance.now();
+  go(pi, false);
+}
+function countUp(root) {
+  if (reduced) return;
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const to = +el.dataset.count;
+    if (!(to > 1)) return;
+    const t0 = performance.now() + 150, d = 900 + Math.min(500, to / 8);
+    el.textContent = '0';
+    const step = now => {
+      const k = Math.max(0, Math.min(1, (now - t0) / d));
+      el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function pTick(now) {
+  if (!pPaused) {
+    const t = pElapsed + (now - pStart);
+    const seg = $('psegs').children[pi];
+    if (seg) seg.firstChild.style.width = Math.min(100, t / DURATION * 100) + '%';
+    if (t >= DURATION) {
+      if (pi < CARDS.length - 1) pShow(pi + 1);
+      else { pPause(true); }
+    }
+  }
+  pRaf = requestAnimationFrame(pTick);
+}
+function pPause(on) {
+  if (on === pPaused) return;
+  if (on) pElapsed += performance.now() - pStart; else pStart = performance.now();
+  pPaused = on;
+  player.classList.toggle('paused', on && pi < CARDS.length - 1);
+}
+function openPlayer(start = 0) {
+  if (!CARDS.length) return;
+  lastFocus = document.activeElement;
+  $('pgroup').textContent = state.group || 'Our group';
+  $('psegs').innerHTML = CARDS.map(() => '<i><b></b></i>').join('');
+  player.hidden = false;
+  document.body.style.overflow = 'hidden';
+  pPaused = false; player.classList.remove('paused');
+  pFit(); pShow(start);
+  if (reduced) pPause(true);
+  cancelAnimationFrame(pRaf); pRaf = requestAnimationFrame(pTick);
+  $('pclose').focus();
+  track('play');
+}
+function closePlayer() {
+  player.hidden = true;
+  document.body.style.overflow = '';
+  cancelAnimationFrame(pRaf);
+  if (lastFocus) lastFocus.focus();
+}
+$('pclose').onclick = closePlayer;
+$('ptapl').onclick = () => { if (!held) pShow(pi - 1); };
+$('ptapr').onclick = () => { if (!held) { if (pi < CARDS.length - 1) pShow(pi + 1); else pPause(true); } };
+let downY = 0;
+pstage.addEventListener('pointerdown', e => {
+  downY = e.clientY; held = false;
+  clearTimeout(holdT);
+  holdT = setTimeout(() => { held = true; pPause(true); }, 220);
+});
+const release = e => {
+  clearTimeout(holdT);
+  if (e && e.clientY - downY > 110) { closePlayer(); return; }
+  if (held) { pPause(false); setTimeout(() => { held = false; }, 50); }
+};
+pstage.addEventListener('pointerup', release);
+pstage.addEventListener('pointercancel', () => release());
+pstage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (!player.hidden) {
+    if (e.key === 'Escape') closePlayer();
+    else if (e.key === 'ArrowRight') pShow(pi + 1);
+    else if (e.key === 'ArrowLeft') pShow(pi - 1);
+    else if (e.key === ' ') { pPause(!pPaused); e.preventDefault(); }
+    else if (e.key === 'Tab') { // keep focus inside the player
+      const f = [...player.querySelectorAll('button')].filter(b => !b.hidden);
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); }
+    }
+    return;
+  }
+  if (e.key === 'Escape' && !$('modal').hidden) $('modal').hidden = true;
+});
+const playerRO = new ResizeObserver(pFit);
+playerRO.observe(pstage);
+document.addEventListener('visibilitychange', () => { if (document.hidden && !player.hidden) pPause(true); });
+$('play').onclick = () => openPlayer(cur);
+$('hero-sample').onclick = () => { if (!state.sample) loadSample(); openPlayer(0); };
+
+/* ---------- loading a chat ---------- */
+const status = (t, err) => { $('status').textContent = t; $('status').classList.toggle('err', !!err); };
+const sstatus = t => { $('sstatus').textContent = t; };
+function setRange() { $('r-year').setAttribute('aria-pressed', state.useYear); $('r-all').setAttribute('aria-pressed', !state.useYear); }
+
+async function reveal(msgs) {
+  const L = $('loader'), M = $('lmsg'), F = $('lfill');
+  const people = new Set(msgs.map(m => m.who)).size;
+  const lines = ['Opening your chat…', `Counting ${fmt(msgs.length)} messages…`, `Sizing up ${people} people…`, 'Finding the Ghost…', 'Judging your emoji…', 'Engraving the trophies…'];
+  L.hidden = false;
+  // Card names are sized by measuring the card font, so make sure it has loaded first.
+  const fonts = document.fonts ? Promise.all(['800 40px Unbounded', '700 14px Figtree'].map(f => document.fonts.load(f))).catch(() => {}) : null;
+  for (let i = 0; i < lines.length; i++) {
+    M.textContent = lines[i];
+    F.style.width = ((i + 1) / lines.length * 100) + '%';
+    await sleep(reduced ? 120 : 420);
+  }
+  await fonts;
+  L.hidden = true;
+}
+
+async function readFile(file) {
+  status('Reading ' + file.name + '…');
+  try {
+    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const text = head[0] === 0x50 && head[1] === 0x4b ? await chatFromZip(file) : await file.text();
+    useText(text, groupNameFromFile(file.name));
+  } catch (e) {
+    status(e.message && !/^Could not load/.test(e.message) ? e.message : 'Something went wrong reading that file. Try exporting the chat again.', true);
+  }
+}
+async function useText(text, name) {
+  const msgs = parse(text);
+  if (msgs.length < 10) throw new Error("That doesn't look like a WhatsApp chat export. In WhatsApp, open the group, tap Export chat, then Without media.");
+  await reveal(msgs);
+  state.all = msgs; state.sample = false; state.useYear = true; state.me = ''; setRange();
+  state.group = name || 'Our group';
+  $('gname').value = state.group;
+  blobs.clear();
+  $('srcnote').textContent = `Your chat: ${fmt(msgs.length)} messages, read on this device only.`;
+  status('');
+  render(false);
+  if (!$('status').textContent) status('Done. Pick your name under "You are" to get your own card.');
+  if (navigator.vibrate) navigator.vibrate(30);
+  track('cards_made');
+  openPlayer(0);
+}
+
+$('file').onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); drop.classList.add('over'); } }));
+['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { if (t === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
+document.addEventListener('drop', e => {
+  const f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f) { e.preventDefault(); readFile(f); $('make').scrollIntoView(); }
+});
+document.addEventListener('paste', e => {
+  if (e.target.closest('input,textarea')) return;
+  const f = e.clipboardData && e.clipboardData.files[0];
+  if (f) { e.preventDefault(); readFile(f); return; }
+  const t = e.clipboardData && e.clipboardData.getData('text');
+  if (t && t.length > 400) { e.preventDefault(); useText(t, '').catch(err => status(err.message, true)); }
+});
+
+/* ---------- export steps, install, QR ---------- */
+const tab = ios => {
+  $('t-ios').setAttribute('aria-pressed', ios); $('t-and').setAttribute('aria-pressed', !ios);
+  $('steps-ios').hidden = !ios; $('steps-and').hidden = ios;
+};
+$('t-ios').onclick = () => tab(true);
+$('t-and').onclick = () => tab(false);
+const isAndroid = /android/i.test(navigator.userAgent);
+if (isAndroid) tab(false);
+
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (isAndroid) $('install').hidden = false; });
+$('install').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const r = await installEvt.userChoice;
+  if (r.outcome === 'accepted') { $('install').hidden = true; status('Installed. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
+  installEvt = null;
+};
+window.addEventListener('appinstalled', () => { $('install').hidden = true; });
+
+if (matchMedia('(pointer: fine) and (min-width: 981px)').matches) {
+  loadScript(new URL('../vendor/qrcode-1.4.4.js', import.meta.url).href, 'qrcode').then(qrcode => {
+    const q = qrcode(0, 'M'); q.addData(SITE.url); q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    $('qrbox').hidden = false;
+  }).catch(() => {});
+}
+
+/* ---------- tweaks ---------- */
+$('r-year').onclick = () => { state.useYear = true; setRange(); render(true); };
+$('r-all').onclick = () => { state.useYear = false; setRange(); render(true); };
+$('blur').onchange = e => { state.blur = e.target.checked; render(true); };
+document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => {
+  state.style = b.dataset.style;
+  document.querySelectorAll('[data-style]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render(false);
+  track('style_' + state.style);
+}));
+$('me').onchange = e => { state.me = e.target.value; render(false); if (state.me && state.style === 'stories') go(1); track('me'); };
+let nameT;
+$('gname').oninput = e => { clearTimeout(nameT); nameT = setTimeout(() => { state.group = e.target.value.trim() || 'Our group'; render(true); }, 250); };
+
+/* ---------- sharing ---------- */
+const shareCapable = canShareFiles([new File(['x'], 'x.png', { type: 'image/png' })]);
+if (shareCapable) { $('share').hidden = false; $('psave').hidden = true; } else { $('pshare').hidden = true; }
+const fileName = c => `chatawards-${(state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group'}-${c.key}.png`;
+async function cardFile(c) {
+  if (!blobs.has(c.html)) blobs.set(c.html, await cardToBlob(c));
+  return new File([blobs.get(c.html)], fileName(c), { type: 'image/png' });
+}
+const shareText = () => `Our group chat's awards are in. Make yours: ${SITE.url}${SITE.instagram ? ` and tag @${SITE.instagram}` : ''}`;
+
+function showImage(blob) {
+  const wrap = document.createElement('div');
+  const img = new Image(); img.src = URL.createObjectURL(blob); img.alt = 'Your card';
+  const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '10px';
+  p.textContent = 'Press and hold the image (phone) or right-click it (computer) to save it.';
+  wrap.append(img, p);
+  modal('Your card', wrap);
+}
+function modal(title, node, action) {
+  $('mtitle').textContent = title;
+  const b = $('mbody'); b.innerHTML = ''; b.appendChild(node);
+  const btn = $('mclose');
+  btn.textContent = action ? action.label : 'Done';
+  btn.onclick = () => { $('modal').hidden = true; if (action) action.run(); };
+  $('modal').hidden = false; btn.focus();
+}
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').hidden = true; });
+
+// Share needs a fresh tap if making the images took a while (Safari), so ask for one.
+async function doShare(files) {
+  const r = await shareFiles(files, shareText());
+  if (r === 'failed') {
+    const p = document.createElement('p'); p.textContent = files.length > 1 ? `${files.length} images are ready.` : 'Your image is ready.';
+    modal('Ready to share', p, { label: 'Share now', run: () => shareFiles(files, shareText()) });
+  }
+  return r;
+}
+async function shareOne(c, out) {
+  try { out('Making the image…'); const f = await cardFile(c); out(''); await doShare([f]); track('share'); }
+  catch { out('Could not make the image. Take a screenshot of the card instead.'); }
+}
+async function saveOne(c, out) {
+  try {
+    out('Making the image…');
+    const f = await cardFile(c);
+    const r = await saveFile(f, f.name);
+    if (r === 'manual') { out(''); showImage(f); }
+    else out(r === 'saved' ? 'Saved. Send it to the group.' : 'Save cancelled.');
+    track('save');
+  } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
+}
+$('share').onclick = () => shareOne(CARDS[cur], sstatus);
+$('save').onclick = () => saveOne(CARDS[cur], sstatus);
+$('pshare').onclick = () => { pPause(true); shareOne(CARDS[pi], () => {}); };
+$('psave').onclick = () => { pPause(true); saveOne(CARDS[pi], () => {}); };
+$('saveall').onclick = async () => {
+  try {
+    const files = [];
+    for (let i = 0; i < CARDS.length; i++) { sstatus(`Making images: ${i + 1} of ${CARDS.length}…`); files.push(await cardFile(CARDS[i])); }
+    sstatus('');
+    if (shareCapable) { await doShare(files); return; }
+    sstatus('Zipping…');
+    const zip = await zipFiles(files);
+    const r = await saveFile(zip, `chatawards-${CARDS.length}-cards.zip`);
+    sstatus(r === 'saved' ? 'Saved all cards as a zip.' : r === 'manual' ? 'Saving all at once is blocked here. Save the cards one by one.' : 'Save cancelled.');
+    track('save_all');
+  } catch { sstatus('Could not make the images. Try one card at a time.'); }
+};
+// Video for Reels, Shorts and Status.
+const videoOK = canVideo();
+$('video').hidden = $('pvideo').hidden = $('musicrow').hidden = !videoOK;
+if (videoOK) $('video').textContent = shareCapable ? 'Share video' : 'Save video';
+let videoBusy = false;
+function showVideo(blob) {
+  const wrap = document.createElement('div');
+  const v = document.createElement('video');
+  v.src = URL.createObjectURL(blob); v.controls = true; v.playsInline = true; v.muted = true; v.style.width = '100%'; v.style.borderRadius = '12px';
+  const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '10px';
+  p.textContent = 'Use the video menu (⋮) to download it, or screen-record it.';
+  wrap.append(v, p);
+  modal('Your video', wrap);
+}
+async function makeVid(btn, out) {
+  if (videoBusy || !CARDS.length) return;
+  videoBusy = true;
+  const label = btn.textContent;
+  btn.disabled = true;
+  // Phones only allow sound that starts from a tap, so make the audio context now, before any waiting.
+  const music = $('music').checked;
+  let audioContext = null;
+  if (music) try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioContext = new AC(); } catch { /* silent video */ }
+  try {
+    const { makeVideo } = await import('./video.js');
+    const v = await makeVideo(CARDS, { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, intro: { group: state.group || 'Our group', label: S.label, total: S.total, people: S.people.length }, onProgress: p => { btn.textContent = `Making ${Math.round(p * 100)}%`; } });
+    const slug = (state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group';
+    const f = new File([v.blob], `chatawards-${slug}-${state.style}.${v.ext}`, { type: v.blob.type });
+    btn.textContent = label;
+    if (shareCapable && canShareFiles([f])) { await doShare([f]); out(''); }
+    else {
+      const r = await saveFile(f, f.name);
+      if (r === 'manual') { out(''); showVideo(f); }
+      else out(r === 'saved' ? 'Video saved. Post it as a Reel, Short or Status.' : 'Save cancelled.');
+    }
+    track('video');
+  } catch (e) {
+    out('Could not make a video on this device. Save the images instead.');
+  } finally { btn.textContent = label; btn.disabled = false; videoBusy = false; }
+}
+$('video').onclick = () => makeVid($('video'), sstatus);
+$('pvideo').onclick = () => { pPause(true); makeVid($('pvideo'), t => { if (t) { closePlayer(); sstatus(t); } }); };
+
+$('copy').onclick = async () => {
+  const t = recap(S, { group: state.group || 'Our group', blur: state.blur, host: SITE.url });
+  try { await navigator.clipboard.writeText(t); sstatus('Recap copied. Paste it in the group.'); }
+  catch { const ta = document.createElement('textarea'); ta.value = t; ta.readOnly = true; modal('Copy this recap', ta); ta.select(); }
+};
+
+/* ---------- page chrome ---------- */
+const strip = $('strip');
+$('strip-prev').onclick = () => strip.scrollBy({ left: -strip.clientWidth * .8, behavior: reduced ? 'auto' : 'smooth' });
+$('strip-next').onclick = () => strip.scrollBy({ left: strip.clientWidth * .8, behavior: reduced ? 'auto' : 'smooth' });
+const nav = document.querySelector('.nav');
+const dock = $('dock');
+const seen = new Set();
+const io = new IntersectionObserver(es => {
+  es.forEach(e => e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id));
+  dock.classList.toggle('away', seen.size > 0);
+  nav.classList.toggle('stuck', !seen.has('top'));
+});
+['top', 'hero-cta', 'make'].forEach(id => io.observe($(id)));
+io.observe(document.querySelector('.foot'));
+document.querySelector('.foot').id = 'foot';
+
+/* ---------- start ---------- */
+function loadSample() {
+  state.all = parse(makeChat(GROUPS.goa, YEAR));
+  state.group = GROUPS.goa.group; state.sample = true; state.useYear = true; state.me = ''; setRange();
+  $('gname').value = state.group;
+  $('srcnote').textContent = `Showing a made-up sample: ${state.group}. Choose your export to make yours.`;
+  render(false);
+}
+loadSample();
+
+// Opened from the Android share menu after installing (see sw.js).
+if (new URLSearchParams(location.search).has('shared') && 'caches' in window) {
+  caches.open('chatawards-share').then(async c => {
+    const r = await c.match('shared-file');
+    if (!r) return;
+    const name = decodeURIComponent(r.headers.get('x-name') || 'chat.txt');
+    const f = new File([await r.blob()], name);
+    await c.delete('shared-file');
+    history.replaceState(null, '', location.pathname + '#make');
+    $('make').scrollIntoView();
+    readFile(f);
+  });
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !window.claude) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
