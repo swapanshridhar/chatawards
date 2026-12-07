@@ -67,7 +67,12 @@ p{margin:0}
 .hero h1{font-size:clamp(40px,6.4vw,80px);line-height:1;max-width:11ch}
 .lede{font-size:clamp(17px,1.6vw,20px);margin-top:20px;max-width:34em}
 .hero .row{margin-top:30px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:26px 0 0}
+/* The privacy promise is the reason to trust us with a group chat, so it gets its own block. */
+.promise{display:flex;gap:14px;align-items:flex-start;margin:26px 0 0;max-width:560px;background:var(--fg);color:var(--bg);border:2px solid var(--line);border-radius:18px;box-shadow:5px 5px 0 var(--tomato);padding:16px 18px}
+.promise svg{flex:none;margin-top:2px}
+.promise p{margin:0;font-size:15px;line-height:1.45}
+.promise b{display:block;font:800 18px/1.25 var(--d);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0 0}
 .chips li{border:2px solid var(--line);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;background:var(--paper)}
 .fan{position:relative;height:clamp(380px,44vw,560px);isolation:isolate}
 .fan img{position:absolute;top:50%;left:50%;width:clamp(160px,17vw,250px);border-radius:16px;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform-origin:50% 100%}
