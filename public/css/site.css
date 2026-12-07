@@ -108,6 +108,17 @@ p{margin:0}
 .step-h h3{font-size:20px}
 .num{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tomato);color:#fff;border:2px solid var(--line);display:grid;place-items:center;font:800 16px var(--d)}
 .step.done .num{background:var(--lemon);color:var(--ink)}
+/* Guided steps: the one to do now is ringed in yellow and tagged, finished ones show a tick,
+   and a step that comes next waits, dimmed but still visible. */
+.step{transition:opacity .25s,box-shadow .25s}
+.step.current{box-shadow:5px 5px 0 var(--line),0 0 0 3px var(--tomato),0 0 22px 6px color-mix(in srgb,var(--tomato) 45%,transparent);animation:step-glow 2.2s ease-in-out infinite}
+@keyframes step-glow{50%{box-shadow:5px 5px 0 var(--line),0 0 0 3px var(--tomato),0 0 36px 13px color-mix(in srgb,var(--tomato) 70%,transparent)}}
+@media (prefers-reduced-motion:reduce){.step.current{animation:none}}
+.step.current .step-h::after{content:"Do this now";margin-left:auto;flex:none;font:800 11px/1 var(--t);letter-spacing:.05em;text-transform:uppercase;background:var(--lemon);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:6px 10px}
+.step.done .num{font-size:0}
+.step.done .num::after{content:"✓";font-size:17px}
+.step.waiting{opacity:.55}
+.step-next{margin-top:16px}
 .step.locked{opacity:.55;box-shadow:none;border-style:dashed}
 .step.locked .step-body{display:none}
 .step .lockmsg{margin:0}

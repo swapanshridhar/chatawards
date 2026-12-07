@@ -73,7 +73,16 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
 await page.screenshot({ path: OUT + 'desktop-steps.png', fullPage: true });
 
-const [one] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+// Guided steps: after the upload, step 3 is the step to do now, step 2 is ticked, step 4 waits.
+const cls = (id, c) => page.locator('#' + id).evaluate((e, c) => e.classList.contains(c), c);
+ok(await cls('step3', 'current') && await cls('step4', 'waiting') && await cls('drop', 'done') && !(await cls('drop', 'current')),
+  'after the upload, step 3 is marked "do this now", step 2 is ticked and step 4 waits');
+// Saving before step 3 asks one quick check, and Continue goes straight on with the save.
+await page.click('#save');
+await page.waitForSelector('#modal:not([hidden])');
+ok((await page.locator('#mtitle').innerText()).includes('quick check'), 'saving before step 3 asks one quick check first');
+const [one] = await Promise.all([page.waitForEvent('download'), page.click('#check-go')]);
+ok(await cls('step3', 'done') && await cls('step4', 'current'), 'after Continue, step 3 is ticked and step 4 is the step to do now');
 const onePath = OUT + one.suggestedFilename(); await one.saveAs(onePath);
 ok(/chatawards-hostel-4b-.*\.png$/.test(one.suggestedFilename()), 'Save this card downloads ' + one.suggestedFilename());
 const [all] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#saveall')]);
@@ -169,6 +178,11 @@ await page.evaluate(async text => {
 await page.goto(base + '?shared=1');
 await page.waitForFunction(() => !document.getElementById('step3').classList.contains('locked'), null, { timeout: 15000 });
 ok((await page.inputValue('#gname')) === 'Office Chai', 'shared file from WhatsApp opens straight into cards');
+// A new chat starts the steps again, and "Done, show my cards" moves on to step 4.
+ok(await page.locator('#step3').evaluate(e => e.classList.contains('current')), 'a new chat makes step 3 the step to do now again');
+await page.click('#step3done'); await page.waitForTimeout(400);
+ok(await page.locator('#step4').evaluate(e => e.classList.contains('current')) && await page.locator('#step3').evaluate(e => e.classList.contains('done')),
+  '"Done, show my cards" ticks step 3 and moves on to step 4');
 await ctx.close();
 
 console.log('- phone check');

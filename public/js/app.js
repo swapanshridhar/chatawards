@@ -15,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Hook for privacy-friendly event counts later (never chat content).
 const track = () => {};
 
-const state = { all: [], group: '', useYear: true, blur: false, sample: true, style: 'stories', me: '' };
+const state = { all: [], group: '', useYear: true, blur: false, sample: true, style: 'stories', me: '', step3Done: false };
 let S = null, CARDS = [], cur = 0;
 const blobs = new Map();
 
@@ -239,7 +239,9 @@ async function useText(text, name) {
   render(false);
   // Steps 3 and 4 open only for a real chat, so sample names never show up in "Which one is you?".
   ['step3', 'step4'].forEach(id => $(id).classList.remove('locked'));
-  ['step1', 'drop'].forEach(id => $(id).classList.add('done'));
+  ['step1', 'drop'].forEach(id => { $(id).classList.add('done'); $(id).classList.remove('current'); });
+  state.step3Done = false; $('step3').classList.remove('done'); $('step3').classList.add('current');
+  $('step4').classList.remove('current'); $('step4').classList.add('waiting');
   $('loaded').hidden = false;
   $('loaded').textContent = `✓ ${state.group}: ${fmt(msgs.length)} messages, read on this device only.`;
   $('filebtn').textContent = 'Choose a different chat';
@@ -413,11 +415,29 @@ async function saveOne(c, out) {
     track('save');
   } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
 }
-$('share').onclick = () => shareOne(CARDS[cur], sstatus);
-$('save').onclick = () => saveOne(CARDS[cur], sstatus);
+// Step 3 first. Its choices change what gets shared (your own card, hidden names), so the first save,
+// share or video asks once if step 3 hasn't been done. It never blocks: Continue goes straight on.
+function finishStep3() {
+  state.step3Done = true;
+  $('step3').classList.remove('current'); $('step3').classList.add('done');
+  $('step4').classList.remove('waiting'); $('step4').classList.add('current');
+}
+function afterStep3(action) {
+  if (state.step3Done || state.sample) return action();
+  const p = document.createElement('p');
+  p.textContent = 'Pick your name to get your own card, and turn on Hide names if you will post outside the group.';
+  modal('One quick check first', p, [
+    { label: 'Continue', id: 'check-go', run: () => { finishStep3(); action(); } },
+    { label: 'Go to step 3', alt: true, run: () => { $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); $('me').focus({ preventScroll: true }); } },
+  ]);
+}
+$('step3done').onclick = () => { finishStep3(); $('step4').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); };
+$('share').onclick = () => afterStep3(() => shareOne(CARDS[cur], sstatus));
+$('save').onclick = () => afterStep3(() => saveOne(CARDS[cur], sstatus));
 $('pshare').onclick = () => { pPause(true); shareOne(CARDS[pi], () => {}); };
 $('psave').onclick = () => { pPause(true); saveOne(CARDS[pi], () => {}); };
-$('saveall').onclick = async () => {
+$('saveall').onclick = () => afterStep3(saveAll);
+async function saveAll() {
   try {
     const files = [];
     for (let i = 0; i < CARDS.length; i++) { sstatus(`Making images: ${i + 1} of ${CARDS.length}…`); files.push(await cardFile(CARDS[i])); }
@@ -468,8 +488,8 @@ async function makeVid(out) {
     videoBusy = false;
   }
 }
-$('video').onclick = () => makeVid(sstatus);
-$('pvideo').onclick = () => { closePlayer(); makeVid(sstatus); };
+$('video').onclick = () => afterStep3(() => makeVid(sstatus));
+$('pvideo').onclick = () => { closePlayer(); afterStep3(() => makeVid(sstatus)); };
 
 $('copy').onclick = async () => {
   const t = recap(S, { group: state.group || 'Our group', blur: state.blur, host: SITE.url });
