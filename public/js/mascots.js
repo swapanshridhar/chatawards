@@ -1,0 +1,90 @@
+// Little SVG characters, one per role. t: role title, m: the movie trope they play. Flat shapes and hex colours so they render in exported images too.
+const INK = '#16130d';
+
+export const ROLES = {
+  talker: { t: 'The Talker', m: 'The Main Character', bg: '#2340ff', fg: '#ffffff', body: '#ffd23f' },
+  ghost: { t: 'The Ghost', m: 'The Mysterious Stranger', bg: '#4b4560', fg: '#ffffff', body: '#f6f0dc' },
+  owl: { t: 'The Night Owl', m: 'The Night Shift Hero', bg: '#10163a', fg: '#f4f2ff', body: '#b9a3ff' },
+  fast: { t: 'The Speed Demon', m: 'The Speedster', bg: '#00c2d1', fg: '#062a2e', body: '#ffe14d' },
+  starter: { t: 'The Revival', m: 'The Comeback Arc', bg: '#ff9f1c', fg: '#2a1600', body: '#fff4e0' },
+  media: { t: 'The Meme Dealer', m: 'The Paparazzi', bg: '#d7263d', fg: '#ffffff', body: '#ffd23f' },
+  deleter: { t: 'The Editor', m: 'The Plot Twist', bg: '#ff6fb5', fg: '#2a0718', body: '#ffffff' },
+  hype: { t: 'The Hype Person', m: 'The Live Audience', bg: '#c6f432', fg: '#142000', body: '#ff6fb5' },
+  essay: { t: 'The Essayist', m: 'The Narrator', bg: '#fffaf0', fg: '#16130d', body: '#ffd23f' },
+  planner: { t: 'The Planner', m: 'The Mastermind', bg: '#7bd389', fg: '#0d2412', body: '#ffffff' },
+  detective: { t: 'The Detective', m: 'The Truth Seeker', bg: '#ffd23f', fg: '#1d1805', body: '#ff9f1c' },
+  artist: { t: 'The Emoji Artist', m: 'The Silent-Film Star', bg: '#ff4a1c', fg: '#1a0b05', body: '#ffe14d' },
+  lurker: { t: 'The Lurker', m: 'The Secret Agent', bg: '#8d99ae', fg: '#16130d', body: '#f6f0dc' },
+  regular: { t: 'The Regular', m: 'The Loyal Sidekick', bg: '#ffe14d', fg: '#16130d', body: '#ff9f1c' },
+};
+
+const BODY = 'M60 26C84 26 98 44 98 66C98 90 82 104 60 104C38 104 22 90 22 66C22 44 36 26 60 26Z';
+const GHOST = 'M28 104V62C28 40 42 24 60 24C78 24 92 40 92 62V104L84 96L76 104L68 96L60 104L52 96L44 104L36 96Z';
+const st = (w = 3.5) => `stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+
+const eyes = (look = 0, y = 60) => [49, 71].map(x => `<circle cx="${x}" cy="${y}" r="9.5" fill="#fff" ${st(3)}/><circle cx="${x + look * 3}" cy="${y + 1}" r="4.6" fill="${INK}"/>`).join('');
+const happy = (y = 62) => `<path d="M42 ${y}q7-8 14 0M64 ${y}q7-8 14 0" fill="none" ${st(4)}/>`;
+const sleepy = (y = 60) => `<path d="M41 ${y}q8 6 16 0M63 ${y}q8 6 16 0" fill="none" ${st(4)}/>`;
+const cheeks = (y = 72) => `<ellipse cx="36" cy="${y}" rx="6" ry="3.5" fill="#ff8fab"/><ellipse cx="84" cy="${y}" rx="6" ry="3.5" fill="#ff8fab"/>`;
+const MOUTH = {
+  smile: y => `<path d="M51 ${y}q9 9 18 0" fill="none" ${st(4)}/>`,
+  open: y => `<path d="M47 ${y - 3}q13 20 26 0Z" fill="${INK}" ${st(3)}/><path d="M53 ${y + 5}q7-5 14 0q-7 4-14 0Z" fill="#ff6f91"/>`,
+  o: y => `<circle cx="60" cy="${y}" r="4.5" fill="${INK}"/>`,
+  flat: y => `<path d="M53 ${y}h14" ${st(4)}/>`,
+  smirk: y => `<path d="M52 ${y}q9 5 17-3" fill="none" ${st(4)}/>`,
+  wobble: y => `<path d="M48 ${y}l4-3l4 3l4-3l4 3l4-3l4 3" fill="none" ${st(3)}/>`,
+};
+const shadow = '<ellipse cx="60" cy="110" rx="32" ry="5" fill="#000000" fill-opacity=".18"/>';
+
+function parts(role, b) {
+  const body = `<path d="${BODY}" fill="${b}" ${st(4)}/>`;
+  switch (role) {
+    case 'talker': return [shadow, body, eyes(-.4), cheeks(), MOUTH.open(80),
+      `<g transform="rotate(-18 100 70)"><path d="M94 62L116 50V90L94 78Z" fill="#ff4a1c" ${st(3)}/><rect x="86" y="62" width="10" height="16" rx="2" fill="#ffffff" ${st(3)}/></g>`,
+      `<path d="M104 26l6-8M112 34l9-4M98 20l1-9" ${st(3.5)}/>`];
+    case 'ghost': return [shadow, `<path d="${GHOST}" fill="${b}" ${st(4)}/>`,
+      `<ellipse cx="50" cy="58" rx="5" ry="7.5" fill="${INK}"/><ellipse cx="70" cy="58" rx="5" ry="7.5" fill="${INK}"/>`, MOUTH.o(78),
+      `<ellipse cx="40" cy="70" rx="5" ry="3" fill="#ff8fab"/><ellipse cx="80" cy="70" rx="5" ry="3" fill="#ff8fab"/>`,
+      `<path d="M14 40q-6 8 0 16M106 40q6 8 0 16" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round"/>`];
+    case 'owl': return [`<path d="M14 12a12 12 0 1 0 14 16a9 9 0 1 1-14-16Z" fill="#ffd23f" ${st(2.5)}/>`, shadow, body, sleepy(), cheeks(), MOUTH.smile(80),
+      `<path d="M30 42Q48 10 100 12Q86 22 90 40Q60 30 30 42Z" fill="#2340ff" ${st(3)}/><circle cx="102" cy="12" r="7" fill="#ffffff" ${st(3)}/>`,
+      `<path d="M28 42Q60 30 92 40" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`,
+      `<path d="M104 52h9l-9 10h9M96 72h6l-6 7h6" fill="none" ${st(2.5)}/>`];
+    case 'fast': return [`<path d="M2 58h14M6 70h12M2 82h14" ${st(3.5)}/>`, shadow, body, eyes(1), cheeks(), MOUTH.smirk(80),
+      `<path d="M24 48Q60 36 96 48" fill="none" stroke="#ff4a1c" stroke-width="7" stroke-linecap="round"/><path d="M24 48l-10 8M24 48l-12-2" stroke="#ff4a1c" stroke-width="5" stroke-linecap="round"/>`,
+      `<path d="M106 26L94 48H103L95 68L116 42H106L113 26Z" fill="#ffd23f" ${st(3)}/>`];
+    case 'starter': return [shadow, body, eyes(), cheeks(), MOUTH.smile(76),
+      `<path d="M100 22c-3-7-14-5-10 4l10 10l10-10c4-9-7-11-10-4Z" fill="#ff4a1c" ${st(2.5)}/>`,
+      `<path d="M30 90h12l4-8l6 16l5-12l3 4h20" fill="none" stroke="#ff4a1c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`];
+    case 'media': return [shadow, body, eyes(0, 54), cheeks(66), MOUTH.smile(70),
+      `<path d="M32 58L44 80M88 58L76 80" ${st(3)}/><rect x="38" y="78" width="44" height="26" rx="6" fill="${INK}"/><rect x="44" y="74" width="12" height="6" rx="2" fill="${INK}"/>`,
+      `<circle cx="60" cy="91" r="9" fill="#ffffff" ${st(3)}/><circle cx="60" cy="91" r="4" fill="${INK}"/><circle cx="75" cy="84" r="2" fill="#ffd23f"/>`];
+    case 'deleter': return [shadow, body, eyes(-1), cheeks(), MOUTH.wobble(82),
+      `<path d="M30 36q-6 10 0 14q6-4 0-14Z" fill="#4cc9f0" ${st(2)}/>`,
+      `<g transform="rotate(-30 104 76)"><rect x="94" y="64" width="20" height="26" rx="3" fill="#ff8fab" ${st(3)}/><rect x="94" y="80" width="20" height="10" rx="2" fill="#ffffff" ${st(3)}/></g>`];
+    case 'hype': return [shadow, body, happy(), cheeks(), MOUTH.open(80),
+      `<path d="M46 32L60 4L74 32Z" fill="#ffd23f" ${st(3)}/><path d="M52 20h16M49 26h22" stroke="#ff4a1c" stroke-width="3"/><circle cx="60" cy="5" r="5" fill="#2340ff" ${st(2.5)}/>`,
+      `<rect x="12" y="30" width="7" height="7" fill="#2340ff" transform="rotate(20 15 33)"/><rect x="100" y="24" width="7" height="7" fill="#ff4a1c" transform="rotate(-25 103 27)"/><circle cx="108" cy="58" r="4" fill="#00c2d1"/><circle cx="10" cy="62" r="4" fill="#ffd23f"/><rect x="104" y="90" width="6" height="6" fill="#c6f432"/>`];
+    case 'essay': return [shadow, body, eyes(1), cheeks(), MOUTH.flat(80),
+      `<circle cx="49" cy="60" r="13" fill="none" ${st(3.5)}/><circle cx="71" cy="60" r="13" fill="none" ${st(3.5)}/><path d="M62 58h-4M36 58l-12-4M84 58l12-4" ${st(3)}/>`,
+      `<rect x="96" y="60" width="20" height="38" rx="2" fill="#ffffff" ${st(3)}/><path d="M100 68h12M100 75h12M100 82h12M100 89h8" stroke="${INK}" stroke-width="2"/>`];
+    case 'planner': return [shadow, body, eyes(-1), cheeks(), MOUTH.smile(80),
+      `<rect x="2" y="56" width="26" height="36" rx="3" fill="#c69c6d" ${st(3)}/><rect x="6" y="62" width="18" height="26" fill="#ffffff"/><rect x="10" y="52" width="10" height="7" rx="2" fill="${INK}"/>`,
+      `<path d="M8 68l3 3l5-6M8 78l3 3l5-6" fill="none" stroke="#1b9e3e" stroke-width="2.5" stroke-linecap="round"/><path d="M18 70h4M18 80h4" stroke="${INK}" stroke-width="2"/>`];
+    case 'detective': return [shadow, body, eyes(1), cheeks(), MOUTH.o(82),
+      `<circle cx="73" cy="60" r="16" fill="#ffffff" fill-opacity=".35" ${st(4)}/><path d="M85 72L104 94" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`,
+      `<path d="M8 20q0-10 9-10q9 0 9 8q0 6-9 9v5" fill="none" ${st(3.5)}/><circle cx="17" cy="40" r="2.6" fill="${INK}"/>`];
+    case 'artist': return [shadow, body, eyes(), cheeks(), MOUTH.smile(80),
+      `<ellipse cx="66" cy="28" rx="26" ry="9" fill="#d7263d" ${st(3)} transform="rotate(-10 66 28)"/><path d="M66 18v-6" ${st(3)}/>`,
+      `<path d="M4 76c0-12 18-16 26-8c4 4-2 8 2 12c6 6-4 14-14 12C8 90 4 84 4 76Z" fill="#fbe3b8" ${st(3)}/><circle cx="12" cy="74" r="3" fill="#2340ff"/><circle cx="20" cy="70" r="3" fill="#ff4a1c"/><circle cx="14" cy="84" r="3" fill="#1b9e3e"/>`];
+    case 'lurker': return [body, eyes(-1.2, 62), `<rect x="0" y="80" width="120" height="40" fill="#c9b79c" ${st(3)}/><path d="M0 100h120M30 80v20M70 80v20M50 100v20M96 100v20" stroke="${INK}" stroke-width="2"/>`,
+      `<circle cx="38" cy="82" r="7" fill="${b}" ${st(3)}/><circle cx="82" cy="82" r="7" fill="${b}" ${st(3)}/>`];
+    default: return [shadow, body, eyes(), cheeks(), MOUTH.smile(80),
+      `<rect x="92" y="70" width="20" height="22" rx="4" fill="#ffffff" ${st(3)}/><path d="M112 76q8 0 8 6t-8 6" fill="none" ${st(3)}/><path d="M98 64q-3-5 0-9M106 64q-3-5 0-9" fill="none" ${st(2.5)}/>`];
+  }
+}
+
+export function mascot(role, size = 120) {
+  const r = ROLES[role] ? role : 'regular';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">${parts(r, ROLES[r].body).join('')}</svg>`;
+}
