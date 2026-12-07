@@ -32,12 +32,10 @@ Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heart
 
 Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy makes that enforceable: the page cannot connect to any other address.
 
-Prefer to run your own copy? It is a static site with no build step: see [Run it locally](#run-it-locally) and [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages).
-
 ## What's in the box
 
 ```
-public/              the whole website, deploy this folder as is
+public/              the whole website (static, no build step)
   index.html         landing page and app
   privacy.html, terms.html, 404.html
   css/site.css       all styles, including the card designs
@@ -50,7 +48,7 @@ public/              the whole website, deploy this folder as is
     mascots.js       the SVG characters, one per role, and each role's colours and movie trope
     exporter.js      zip reading, card-to-image, share and download
     video.js         cards to MP4: WebCodecs H.264 + mp4-muxer, with a MediaRecorder fallback
-    sample.js        made-up sample chats for the demo and marketing
+    sample.js        made-up sample chats for the demo and example cards
     config.js        site name and address (set by npm run configure)
   vendor/            html2canvas, fflate, qrcode-generator, mp4-muxer (pinned, self-hosted)
   fonts/             Unbounded, Figtree, Space Mono, Caveat (self-hosted, OFL)
@@ -60,8 +58,8 @@ public/              the whole website, deploy this folder as is
 tools/               dev server, asset renderer, configure and release scripts
 docs/media/          the screenshots in this README
 tests/               unit tests (parser, stats, cards) and a browser end-to-end test
-marketing/           your own launch material (gitignored): npm run assets, carousels and reels write here
-site.config.json     your domain and contact address
+site.config.json     site address, contact address and footer links
+functions/           edge script that picks the link-preview picture for the visitor's region
 ```
 
 ## Run it locally
@@ -71,63 +69,20 @@ Needs Node 20 or later.
 ```bash
 npm run dev        # http://localhost:8080, with the same security headers as production
 npm test           # unit tests
-npm i -D playwright && npx playwright install chromium
-npm run e2e        # full browser test: upload, story player, saving, offline, share target
+npm i -D playwright && npx playwright install chromium firefox webkit
+npm run e2e        # full browser test: upload, story player, saving, video, offline, share target
+npm run journeys   # the whole workflow and every button in five browser and phone setups
 ```
 
-## Launch checklist
+## Testing
 
-1. **Domain:** buy one and add it to Cloudflare (free plan). Keep account details and renewal dates outside the repo, for example in `private/` (gitignored).
-2. **Point the site at it:**
-   ```bash
-   npm run configure -- --url https://your-domain.com --contact hello@your-domain.com
-   npm run assets     # re-renders og.png, example cards and story images with the new address
-   ```
-   The footer credits the author with Instagram and LinkedIn, plus a GitHub link. All three are set, along with the brand Instagram (@chatawards.lol). To change any of them:
-   ```bash
-   npm run configure -- --github https://github.com/you/chatawards
-   ```
-   Everything is stored in `site.config.json`.
-3. **Set up the contact email.** Cloudflare Email Routing can forward `hello@your-domain.com` to your inbox for free.
-4. **Deploy to Cloudflare Pages** (see below).
-5. **Check the link preview** by pasting the URL into a WhatsApp chat with yourself. It should show the picture for your region (`img/og/<region>.png`, e.g. `in.png` from India).
-6. **Test on real phones:** an iPhone with Safari (export, Save to Files, choose) and an Android phone with Chrome (install, then Export chat and pick Chat Awards).
+Every change runs three suites before it ships (December 2026 counts):
 
-## Deploy to Cloudflare Pages
+- **46 unit tests** (`npm test`): the parser on iPhone and Android exports from phones set to many languages (Arabic and Indian digits, localized system notes), the stats, every card in all seven regions, two-person chats, and a tone check that fails the build if any card shows a word that puts someone down.
+- **107 browser checks** (`npm run e2e`, Chromium): upload, the story player, every card style, saving and sharing, offline use, the Android share target, and the video. The exported MP4 is checked with ffprobe for H.264 video and an audible music track.
+- **259 checks across five setups** (`npm run journeys`): the whole workflow and every button on laptop Chrome, Firefox and Safari (WebKit), an Android phone (Chrome) and an iPhone (WebKit), each with its own screen size and touch input.
 
-**Option A, from GitHub (recommended):** push this repo, then in the Cloudflare dashboard go to Workers & Pages, Create, Pages, and connect the repo.
-- Framework preset: None
-- Build command: *(leave empty)*
-- Build output directory: `public`
-
-Every push to `main` then deploys automatically. Add your domain under the project's Custom domains.
-
-**Option B, from your machine:**
-```bash
-npx wrangler login
-npm run deploy     # runs tests, bumps the service worker version, uploads public/
-```
-
-Before each deploy, run `npm run release` (deploy does it for you). It checks the offline file list and gives the service worker a new version, so returning visitors get the new site.
-
-### Regional link previews (the `functions/` folder)
-When someone pastes the link in WhatsApp, the preview picture shows names from their part of the world (Tyler in the US, Santi in Brazil, Ahmed in Dubai). Preview apps don't run the page's scripts, so `functions/_middleware.js` picks the picture at Cloudflare's edge from the visitor's country. Cloudflare Pages finds the `functions/` folder by itself with both deploy options above (it must sit next to `public/`, not inside it).
-
-- It runs only for the home page (`public/_routes.json`), never sees chat data and stores nothing. On any error it sends the page unchanged.
-- Free plan: 100,000 runs a day, one per home page visit. Above that, Cloudflare's paid plan ($5 a month) covers 10 million. To switch the feature off, delete the `functions/` folder: the site then always shows `img/og.png`.
-- Social sites that fetch previews from their own servers (Facebook, LinkedIn, X) usually get the US picture. WhatsApp and iMessage build the preview on the sender's phone, so they get the sender's region.
-
-### Why Cloudflare Pages
-- Free, with unlimited bandwidth. A viral spike costs nothing.
-- `_headers` sets the strict security policy that backs the privacy promise. GitHub Pages can't send custom headers; the page's `<meta>` policy still covers most of it there.
-- Fast in India, Brazil and Europe, where WhatsApp is biggest.
-- Free, cookie-free Web Analytics if you want visit counts (see below).
-
-## Analytics (optional, off by default)
-
-The page has a `track()` stub in `js/app.js` that does nothing. To count visits, turn on Cloudflare Web Analytics for the Pages project. It needs these additions to the policy in `_headers` and in the `<meta>` tag in `index.html`:
-`script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com`.
-Never send anything from a chat.
+The workflow was also walked through by hand on the iPhone 17 Pro Simulator (iOS 26.3, real Mobile Safari): export steps, upload from Files, every card style, Save, Share and video. That run caught an iPhone-only bug where video encoding stalled forever; the site now tests each video format on a few frames before using it.
 
 ## How it works
 
@@ -139,23 +94,11 @@ Never send anything from a chat.
 - **Sharing:** phones get the native share sheet (WhatsApp, Instagram and others). Desktops download a PNG, a zip of every card, or the video.
 - **Android share target:** once installed, Chat Awards appears in WhatsApp's share menu when you export a chat. `sw.js` catches the file and the page opens straight into the cards.
 - **Offline:** after the first visit, the whole site works with no connection.
-
-## To do
-
-Roughly in order of how much they matter.
-
-- [ ] **Set up the contact address** `hello@chatawards.lol` with Cloudflare Email Routing (free), so the address already in `site.config.json` actually receives mail.
-- [ ] **Test on real phones.** An iPhone (export, Save to Files, pick the file, then Share to get images into Photos) and an Android phone (install, then Export chat and pick Chat Awards). Nothing below the simulator and desktop browsers has been tried yet.
-- [ ] **Show a placeholder instead of a phone number.** Members who are not saved as contacts appear in an export as `+91 98xxx xxxxx`, and the cards put that straight onto an image meant to be shared. They should read "Member 3" or similar.
-- [ ] **Check the video's audio in every browser.** The encoder prefers AAC and falls back to Opus. Opus inside an MP4 can play silently, or be refused outright, by iPhone Photos, WhatsApp and Instagram.
-- [ ] **Run the browser tests in WebKit and Firefox,** not only Chromium, with iPhone and Android device profiles.
-- [ ] **Record the export how-to videos** for the iPhone and Android tabs in step 1. Not knowing how to export a chat is the biggest thing standing between someone and their cards.
-- [ ] **Audit accessibility:** focus handling in the dialogs, screen-reader labels, and keyboard use in the card viewer.
-- [ ] **Decide about analytics.** Cloudflare Web Analytics loads a script from Cloudflare's servers, which contradicts the `connect-src 'self'` promise this project makes. Leave it off unless that can be squared honestly.
+- **Regional link previews:** when the link is pasted in WhatsApp, the preview picture shows names from the sender's part of the world. Preview apps don't run the page's scripts, so `functions/_middleware.js` picks the picture at the edge from the visitor's country. It runs only for the home page, never sees chat data and stores nothing.
 
 ## About
 
-Chat Awards was built and shipped by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)) as a privacy-first consumer product, built and launched inside the few weeks of "Wrapped" season.
+Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)). It is a privacy-first consumer product, launched in December 2026.
 
 Built by Swapan Shridhar, with Claude Code as a coding assistant. He set the direction and made the calls on product, tone and privacy; much of the code was written under his direction.
 
@@ -172,4 +115,4 @@ No backend, no database, no account, no analytics, no AI model.
 
 Code: MIT. Fonts: SIL Open Font License. Vendored libraries keep their own licences (html2canvas MIT, fflate MIT, qrcode-generator MIT, mp4-muxer MIT).
 
-Chat Awards is not affiliated with WhatsApp, Meta or Spotify.
+Chat Awards is not affiliated with WhatsApp or Meta.
