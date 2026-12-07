@@ -1,21 +1,21 @@
-// Little SVG characters, one per role. t: role title, s: the short line under it, m: the movie trope they play. Flat shapes and hex colours so they render in exported images too.
+// Little SVG characters, one per role. e: the icon used where there is no mascot, t: role title, s: the short line under it, m: the movie trope they play. Flat shapes and hex colours so they render in exported images too.
 const INK = '#16130d';
 
 export const ROLES = {
-  talker: { t: 'The Heartbeat', s: 'keeps this group alive', m: 'The Main Character', bg: '#2340ff', fg: '#ffffff', body: '#ffd23f' },
-  ghost: { t: 'The Legend', s: 'rare appearances, maximum impact', m: 'The Mysterious Stranger', bg: '#5b21b6', fg: '#ffffff', body: '#f6f0dc' },
-  owl: { t: 'The Night Owl', s: "the group's late-night company", m: 'The Night Shift Hero', bg: '#10163a', fg: '#f4f2ff', body: '#b9a3ff' },
-  fast: { t: 'The Rocket', s: 'replies before you finish typing', m: 'The Speedster', bg: '#00c2d1', fg: '#062a2e', body: '#ffe14d' },
-  starter: { t: 'The Spark', s: 'brings quiet chats back to life', m: 'The Comeback Arc', bg: '#ff9f1c', fg: '#2a1600', body: '#fff4e0' },
-  media: { t: 'The Entertainer', s: "the group's daily dose of fun", m: 'The Paparazzi', bg: '#d7263d', fg: '#ffffff', body: '#ffd23f' },
-  deleter: { t: 'The Perfectionist', s: 'every message, a final draft', m: 'The Plot Twist', bg: '#ff6fb5', fg: '#2a0718', body: '#ffffff' },
-  hype: { t: 'The Cheerleader', s: "everyone's biggest fan", m: 'The Live Audience', bg: '#c6f432', fg: '#142000', body: '#ff6fb5' },
-  essay: { t: 'The Storyteller', s: 'why say it short when you can say it well', m: 'The Narrator', bg: '#fffaf0', fg: '#16130d', body: '#ffd23f' },
-  planner: { t: 'The Planner', s: 'the reason anything actually happens', m: 'The Mastermind', bg: '#7bd389', fg: '#0d2412', body: '#ffffff' },
-  detective: { t: 'The Detective', s: 'asks what everyone was wondering', m: 'The Truth Seeker', bg: '#ffd23f', fg: '#1d1805', body: '#ff9f1c' },
-  artist: { t: 'The Emoji Artist', s: 'says it all without a word', m: 'The Silent-Film Star', bg: '#ff4a1c', fg: '#1a0b05', body: '#ffe14d' },
-  lurker: { t: 'The Observer', s: 'sees everything, misses nothing', m: 'The Secret Agent', bg: '#0e7c7b', fg: '#ffffff', body: '#ffe14d' },
-  regular: { t: 'The Anchor', s: 'always here, always steady', m: 'The Loyal Sidekick', bg: '#ffe14d', fg: '#16130d', body: '#ff9f1c' },
+  talker: { e: '❤️', t: 'The Heartbeat', s: 'keeps this group alive', m: 'The Main Character', bg: '#2340ff', fg: '#ffffff', body: '#ffd23f' },
+  ghost: { e: '👑', t: 'The Legend', s: 'rare appearances, maximum impact', m: 'The Mysterious Stranger', bg: '#5b21b6', fg: '#ffffff', body: '#f6f0dc' },
+  owl: { e: '🦉', t: 'The Night Owl', s: "the group's late-night company", m: 'The Night Shift Hero', bg: '#10163a', fg: '#f4f2ff', body: '#b9a3ff' },
+  fast: { e: '🚀', t: 'The Rocket', s: 'replies before you finish typing', m: 'The Speedster', bg: '#00c2d1', fg: '#062a2e', body: '#ffe14d' },
+  starter: { e: '⚡', t: 'The Spark', s: 'brings quiet chats back to life', m: 'The Comeback Arc', bg: '#ff9f1c', fg: '#2a1600', body: '#fff4e0' },
+  media: { e: '🎉', t: 'The Entertainer', s: "the group's daily dose of fun", m: 'The Paparazzi', bg: '#d7263d', fg: '#ffffff', body: '#ffd23f' },
+  deleter: { e: '✏️', t: 'The Perfectionist', s: 'every message, a final draft', m: 'The Plot Twist', bg: '#ff6fb5', fg: '#2a0718', body: '#ffffff' },
+  hype: { e: '📣', t: 'The Cheerleader', s: "everyone's biggest fan", m: 'The Live Audience', bg: '#c6f432', fg: '#142000', body: '#ff6fb5' },
+  essay: { e: '📖', t: 'The Storyteller', s: 'why say it short when you can say it well', m: 'The Narrator', bg: '#fffaf0', fg: '#16130d', body: '#ffd23f' },
+  planner: { e: '📅', t: 'The Planner', s: 'the reason anything actually happens', m: 'The Mastermind', bg: '#7bd389', fg: '#0d2412', body: '#ffffff' },
+  detective: { e: '🔍', t: 'The Detective', s: 'asks what everyone was wondering', m: 'The Truth Seeker', bg: '#ffd23f', fg: '#1d1805', body: '#ff9f1c' },
+  artist: { e: '🎨', t: 'The Emoji Artist', s: 'says it all without a word', m: 'The Silent-Film Star', bg: '#ff4a1c', fg: '#1a0b05', body: '#ffe14d' },
+  lurker: { e: '🔭', t: 'The Observer', s: 'sees everything, misses nothing', m: 'The Secret Agent', bg: '#0e7c7b', fg: '#ffffff', body: '#ffe14d' },
+  regular: { e: '⚓', t: 'The Anchor', s: 'always here, always steady', m: 'The Loyal Sidekick', bg: '#ffe14d', fg: '#16130d', body: '#ff9f1c' },
 };
 
 const BODY = 'M60 26C84 26 98 44 98 66C98 90 82 104 60 104C38 104 22 90 22 66C22 44 36 26 60 26Z';
