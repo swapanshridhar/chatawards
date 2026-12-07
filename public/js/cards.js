@@ -139,8 +139,9 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
   add('likely', '#2340ff', '#ffffff', `<div class="c-k">Most likely to…</div>~SP~<div class="c-likely">${likely.map(p => `<div>${mascot(p.role, 46)}<p><b>${esc(nm(p))}</b>${esc(LIKELY[p.role])}</p></div>`).join('')}</div>~SP~`);
 
   // Awards
-  const aw = [['talker', 'The Heartbeat', T], ['ghost', 'The Legend', S.ghost], ['owl', 'Night owl', ow], ['fast', 'The Rocket', S.fast], ['starter', 'The Spark', st], ['media', 'The Entertainer', S.mediaKing], ['deleter', 'The Perfectionist', S.deleter]].filter(a => a[2]);
-  add('awards', '#16130d', '#ffffff', `<div class="c-k">The awards</div><div class="c-aw">${aw.map(([k, a, p]) => `<div style="border-color:rgba(255,255,255,.25)"><span>${ROLES[k].e} ${a}</span><b>${esc(nm(p))}</b></div>`).join('')}</div>~SP~<div class="c-mid" style="font-size:24px;margin-top:22px;color:#ffe14d">Make one for your group at ${esc(host)}</div>`);
+  // Titles come from ROLES so this card can never drift from the rest of the site.
+  const aw = [['talker', T], ['ghost', S.ghost], ['owl', ow], ['fast', S.fast], ['starter', st], ['media', S.mediaKing], ['deleter', S.deleter]].filter(a => a[1]);
+  add('awards', '#16130d', '#ffffff', `<div class="c-k">The awards</div><div class="c-aw">${aw.map(([k, p]) => `<div style="border-color:rgba(255,255,255,.25)"><span>${ROLES[k].e} ${ROLES[k].t}</span><b>${esc(nm(p))}</b></div>`).join('')}</div>~SP~<div class="c-mid" style="font-size:24px;margin-top:22px;color:#ffe14d">Make one for your group at ${esc(host)}</div>`);
   return C;
 }
 

@@ -77,3 +77,15 @@ test('no card, in any region, shows a word that puts someone down', () => {
   }
   assert.ok(checked > 200, `only ${checked} cards checked`);
 });
+
+test('the awards card names each award exactly as ROLES does', () => {
+  const S = analyze(parse(makeChat(groupsFor('in').hostel, YEAR)), YEAR);
+  const card = buildCards(S, { group: 'Hostel 4B', host: 'chatawards.lol' }).find(c => c.key === 'awards');
+  assert.ok(card, 'no awards card');
+  const text = visibleText(card.html);
+  // Every title on the card must be the canonical one, articles and casing included.
+  for (const key of ['talker', 'ghost', 'owl']) {
+    assert.ok(text.includes(ROLES[key].t), `awards card is missing the exact title "${ROLES[key].t}": ${text}`);
+  }
+  assert.ok(!/\bNight owl\b/.test(text), 'awards card still uses the old sentence-case "Night owl"');
+});
