@@ -106,7 +106,7 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       await tap('#t-' + t);
       ok(who, await $(s).isVisible() && await $('#t-' + t).getAttribute('aria-pressed') === 'true', `export tab ${t} shows its steps`);
     }
-    ok(who, (await $('#steps-pc').innerText()).includes("can't export"), 'the Computer tab explains WhatsApp Web cannot export, and how to move the file');
+    ok(who, /On a Mac[\s\S]*Export chat[\s\S]*Message yourself/.test(await $('#steps-pc').innerText()), 'the Computer tab shows the Mac steps, and how to move the file from a phone');
     ok(who, await has('step1', 'current') && !(await has('drop', 'current')), 'step 1 is the step to do now on arrival');
     const badge = await $('#step1').evaluate(e => getComputedStyle(e, '::before').content);
     ok(who, /Do this now/i.test(badge), 'the current step wears the "Do this now" badge');
