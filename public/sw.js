@@ -1,11 +1,11 @@
 // Chat Awards service worker: offline support and the Android share target.
 // Bump VERSION on every deploy that changes files (npm run release does it for you).
-const VERSION = 'chatawards-202612070341';
+const VERSION = 'chatawards-202612070506';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', '404.html', 'manifest.webmanifest',
   'css/site.css',
   'js/app.js', 'js/config.js', 'js/parser.js', 'js/analyze.js', 'js/cards.js', 'js/sample.js', 'js/exporter.js',
-  'js/roasts.js', 'js/mascots.js', 'js/video.js', 'js/music.js',
+  'js/roasts.js', 'js/mascots.js', 'js/video.js', 'js/music.js', 'js/highlights.js',
   'vendor/html2canvas-1.4.1.min.js', 'vendor/fflate-0.8.2.min.js', 'vendor/mp4-muxer-5.2.2.js',
   'fonts/unbounded-latin-700-normal.woff2', 'fonts/unbounded-latin-800-normal.woff2',
   'fonts/space-mono-latin-400-normal.woff2', 'fonts/space-mono-latin-700-normal.woff2', 'fonts/caveat-latin-700-normal.woff2',

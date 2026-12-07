@@ -449,7 +449,8 @@ async function makeVid(out) {
   const j = job('Making your video');
   try {
     const { makeVideo } = await import('./video.js');
-    const v = await makeVideo(CARDS, { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, signal: j.signal,
+    const { pickForVideo } = await import('./highlights.js');
+    const v = await makeVideo(pickForVideo(state.style, CARDS, S, state.me), { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, signal: j.signal,
       intro: { group: state.group || 'Our group', label: S.label, total: S.total, people: S.people.length },
       onProgress: p => j.set(p, p < .3 ? 'Drawing the cards…' : `Putting it together… ${Math.round(p * 100)}%`) });
     const slug = (state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group';

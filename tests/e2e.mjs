@@ -132,6 +132,8 @@ if (vid.suggestedFilename().endsWith('.mp4')) ok(vbytes.subarray(4, 8).toString(
 try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
   const info = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', vidPath], { encoding: 'utf8' });
   ok(/width=720\|height=1280/.test(info) && /duration=\d/.test(info), 'video plays: ' + info.replace(/\n/g, ' ').trim());
+  const secs = +(info.match(/duration=([\d.]+)/) || [])[1];
+  ok(secs > 12 && secs <= 26, `the video is a highlights cut of about 25 seconds (${secs.toFixed(1)} s)`);
   ok(/codec_type=audio/.test(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'compact', vidPath], { encoding: 'utf8' })), 'video has the music track');
   const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const peak = parseFloat((vol.match(/max_volume: (-?[\d.]+) dB/) || [])[1]);

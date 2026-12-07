@@ -264,7 +264,8 @@ export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag =
   // signal: an AbortSignal. Cancelling throws an AbortError and stops the encoder.
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
   const one = cards.length === 1;
-  const per = one ? 3.4 : 2.6;
+  // Seconds per card: long enough to read a dense card. Videos carry up to 7 cards (highlights.js), about 25 s.
+  const per = one ? 3.4 : 2.9;
   const slides = [];
   if (intro) slides.push({ img: await titleFrame({ ...intro, host, brand }), bg: '#ffe14d', fg: '#16130d', title: true });
   for (let i = 0; i < cards.length; i++) {
