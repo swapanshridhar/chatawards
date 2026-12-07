@@ -2,6 +2,7 @@
 import { fmt, dkey, dur, replyTime, hourName, dayName, WEEKDAYS } from './analyze.js';
 import { ROASTS, ROLE_ROASTS, PRAISE, LIKELY, YOUNG, GROWN } from './roasts.js';
 import { mascot, ROLES } from './mascots.js';
+import { SITE } from './config.js';
 export { ROLES };
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,7 +61,7 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
   const g = esc(group), L = esc(S.label), inYear = S.yearMode ? `in ${S.label}` : 'in this chat';
   const C = [];
   const add = (key, bg, fg, body) => C.push({ key, bg, fg, html:
-    `<div class="card" style="background:${bg};color:${fg}"><div class="c-top"><span>${g}</span><span>${L}</span></div>${body.includes('~SP~') ? body.split('~SP~').join('<div class="c-sp"></div>') : body.includes('c-masc') ? body : body + '<div class="c-sp"></div>'}<div class="c-foot"><span>Chat Awards</span><span>${esc(host)}</span></div></div>` });
+    `<div class="card" style="background:${bg};color:${fg}"><div class="c-top"><span>${g}</span><span>${L}</span></div>${body.includes('~SP~') ? body.split('~SP~').join('<div class="c-sp"></div>') : body.includes('c-masc') ? body : body + '<div class="c-sp"></div>'}${foot(host)}</div>` });
   const rows = (list, fg, tr) => `<div class="c-rows">${list.map(([n, v, lab]) => `<div class="c-row"><span>${esc(n)}</span><span class="c-tr" style="background:${tr}"><i style="width:${Math.max(2, v)}%;background:${fg}"></i></span><span class="c-v">${esc(lab)}</span></div>`).join('')}</div>`;
   const cols = (arr, fg, hi, hiC, labels, ht = 120) => {
     const mx = Math.max(...arr, 1);
@@ -162,7 +163,8 @@ export function recap(S, { group = 'Our group', blur = false, host = '' } = {}) 
 export { dur };
 
 /* ---------- one-image styles ---------- */
-const foot = host => `<div class="c-foot"><span>Chat Awards</span><span>${esc(host)}</span></div>`;
+// Every card carries the address and our Instagram handle, so a card posted to a story leads back here.
+const foot = host => `<div class="c-foot"><span>${esc(host)}</span>${SITE.instagram ? `<span class="c-tag">Tag @${esc(SITE.instagram)}</span>` : ''}</div>`;
 
 // Thermal receipt of the group's year.
 export function buildReceipt(S, { group = 'Our group', blur = false, host = 'ChatAwards.lol' } = {}) {
@@ -195,7 +197,7 @@ export function buildReceipt(S, { group = 'Our group', blur = false, host = 'Cha
     <div class="c-sp"></div>
     <div class="r-thanks">THANK YOU FOR CHATTING</div>
     <div class="r-bar">${bars}</div>
-    <div class="r-host">${esc(host)}</div>
+    <div class="r-host">${esc(host)}${SITE.instagram ? ` · TAG @${esc(SITE.instagram).toUpperCase()}` : ''}</div>
   </div>`;
   return { key: 'receipt', bg: '#fbf8f0', fg: '#1b1a17', html };
 }
@@ -241,7 +243,7 @@ export function buildLabel(S, { group = 'Our group', blur = false, host = 'ChatA
 
 /* ---------- people: your card and player cards ---------- */
 const shell = (bg, fg, group, label, host, body, cls = '') =>
-  `<div class="card ${cls}" style="background:${bg};color:${fg}"><div class="c-top"><span>${esc(group)}</span><span>${esc(label)}</span></div>${body}<div class="c-foot"><span>Chat Awards</span><span>${esc(host)}</span></div></div>`;
+  `<div class="card ${cls}" style="background:${bg};color:${fg}"><div class="c-top"><span>${esc(group)}</span><span>${esc(label)}</span></div>${body}${foot(host)}</div>`;
 const nameOf = (p, blur) => p ? (blur ? [...p.d][0] + '•••' : p.d) : '';
 
 // What each role is known for, in one line.
@@ -348,7 +350,7 @@ export function buildReport(S, { group = 'Our group', blur = false, host = 'Chat
     <div class="rp-rem"><small>Class teacher's remarks</small>${rem.map(r => `<p>${esc(r)}</p>`).join('')}</div>
     <div class="c-sp"></div>
     <div class="rp-bot"><div class="rp-stamp">${nextYear ? `PROMOTED<br>TO ${nextYear}` : 'ALL<br>PASSED'}</div><div class="rp-sign"><i>G. Chat</i><small>Principal</small></div></div>
-    <div class="c-foot"><span>Chat Awards</span><span>${esc(host)}</span></div>
+    ${foot(host)}
   </div>`;
   return { key: 'report', bg: '#fdfbf3', fg: '#1f2a44', html };
 }
@@ -376,7 +378,7 @@ export function buildPoster(S, { group = 'Our group', blur = false, host = 'Chat
     <div class="c-sp"></div>
     <div class="pt-bill">STARRING ${billing}</div>
     <div class="pt-row"><div class="pt-rate"><b>R</b><span>Rated R<br>for Roasting</span></div><div class="pt-now">IN GROUP CHATS<br>EVERYWHERE</div></div>
-    <div class="c-foot"><span>Chat Awards</span><span>${esc(host)}</span></div>
+    ${foot(host)}
   </div>`;
   return { key: 'poster', bg: pbg, fg: '#fff3c4', html };
 }

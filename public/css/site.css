@@ -229,7 +229,8 @@ p{margin:0}
 .c-crown{font:700 17px/1.3 Figtree,system-ui,sans-serif;margin-top:8px;opacity:.9}
 .c-roast{font:800 18px/1.3 Figtree,system-ui,sans-serif;margin-top:14px}
 .c-sp{flex:1;min-height:10px}
-.c-foot{display:flex;justify-content:space-between;font:800 13px/1 Unbounded,system-ui,sans-serif;padding-top:20px}
+.c-foot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:800 13px/1 Unbounded,system-ui,sans-serif;padding-top:20px}
+.c-tag{font:700 13px/1 Figtree,system-ui,sans-serif;white-space:nowrap}
 .c-rows{display:grid;gap:12px;margin-top:20px}
 .c-row{display:grid;grid-template-columns:84px 1fr 46px;gap:10px;align-items:center;font:700 16px/1.2 Figtree,system-ui,sans-serif}
 .c-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
