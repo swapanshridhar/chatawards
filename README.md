@@ -8,9 +8,7 @@ Everything runs in the browser. There is no backend, no database, no AI model an
 
 ## Try it
 
-**Hosted version: [chatawards.pages.dev](https://chatawards.pages.dev)** — nothing to install, no account, no upload. This is the easiest way to use Chat Awards and the one to send people to.
-
-The address on the cards, **chatawards.lol**, is the intended permanent home and is not connected yet, so a card shared today points at an address that does not resolve. Pointing it at the Pages project is the first item under [To do](#to-do).
+**[chatawards.lol](https://chatawards.lol)** — nothing to install, no account, no upload. This is the easiest way to use Chat Awards and the one to send people to.
 
 Prefer to run your own copy? It is a static site with no build step: see [Run it locally](#run-it-locally) and [Deploy to Cloudflare Pages](#deploy-to-cloudflare-pages).
 
@@ -123,8 +121,6 @@ Never send anything from a chat.
 
 Roughly in order of how much they matter.
 
-- [ ] **Point chatawards.lol at the Pages project and make it the main address.** Set the registrar's nameservers to Cloudflare's, then add the domain under the project's Custom domains. Until this is done, every card, video end frame and share message says ChatAwards.lol while that address goes nowhere, so a shared card cannot bring anyone back. This is the most urgent thing on the list. It is currently waiting on the registrar to finish reviewing the registration, so the nameservers cannot be changed yet.
-- [ ] **Verify the registrar's "confirm your email" link,** or the domain gets suspended.
 - [ ] **Set up the contact address** `hello@chatawards.lol` with Cloudflare Email Routing (free), so the address already in `site.config.json` actually receives mail.
 - [ ] **Make the repository public,** or drop the GitHub link from the footer. The footer now links here, and that link 404s for everyone while the repository is private.
 - [ ] **Test on real phones.** An iPhone (export, Save to Files, pick the file, then Share to get images into Photos) and an Android phone (install, then Export chat and pick Chat Awards). Nothing below the simulator and desktop browsers has been tried yet.
