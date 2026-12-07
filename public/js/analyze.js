@@ -173,7 +173,7 @@ export function analyze(all, year) {
   const allRep = mean(people.flatMap(p => p.rep));
   const big = people.length > 2;
   const adj = S.perDay > 40 ? 'Chaotic' : S.perDay > 15 ? 'Loud' : S.perDay > 5 ? 'Steady' : 'Sleepy';
-  const noun = nightShare > .1 ? 'night owls' : morningShare > .3 ? 'early birds' : mediaShare > .12 ? 'meme dealers' : allRep != null && allRep < 60 ? 'speed typists' : 'group chatters';
+  const noun = nightShare > .1 ? 'night owls' : morningShare > .3 ? 'early birds' : mediaShare > .12 ? 'meme dealers' : allRep != null && allRep < 60 ? 'speed typists' : big ? 'group chatters' : 'chat buddies';
   const extra = S.talkerShare > .3 && big ? 'a resident podcast host'
     : S.ghost && S.ghost.c / msgs.length < .02 && big ? 'a few quiet legends'
     : mediaShare > .2 ? 'a forwarding habit'

@@ -239,7 +239,10 @@ async function useText(text, name) {
   if (msgs.length < 10) throw new Error("That doesn't look like a WhatsApp chat export. In WhatsApp, open the group, tap Export chat, then Without media.");
   await reveal(msgs);
   state.all = msgs; state.sample = false; state.useYear = true; state.me = ''; setRange();
-  state.group = name || 'Our group';
+  // A chat with one other person is named after that person: show both first names instead.
+  const who = [...new Set(msgs.map(m => m.who))];
+  const duo = who.length === 2 && (!name || who.some(w => w === name || w.split(/\s+/)[0] === name.split(/\s+/)[0]));
+  state.group = duo ? who.map(w => w.trim().split(/\s+/)[0]).join(' & ') : name || 'Our group';
   $('gname').value = state.group;
   blobs.clear();
   $('srcnote').textContent = '';

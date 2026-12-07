@@ -8,8 +8,11 @@ export { ROLES };
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
 // Picks a roast line that stays the same for a given group, so cards don't change on every render.
+// A chat between two people skips lines about a group, unless that leaves nothing to say.
+const GROUPISH = /\b(group|groups|squad|gang|crew|everyone|everybody|members?)\b/i;
+const forDuo = (S, pool) => { if (S.people.length > 2) return pool; const p = pool.filter(l => !GROUPISH.test(l)); return p.length ? p : pool; };
 const roast = (S, group, key, name = '') => {
-  const pool = [...(ROASTS[key] || ROLE_ROASTS[key] || []), ...(S.hi ? ROASTS[key + 'H'] || ROLE_ROASTS[key + 'H'] || [] : []), ...twice(S.young ? YOUNG[key] : S.grown ? GROWN[key] : null)];
+  const pool = forDuo(S, [...(ROASTS[key] || ROLE_ROASTS[key] || []), ...(S.hi ? ROASTS[key + 'H'] || ROLE_ROASTS[key + 'H'] || [] : []), ...twice(S.young ? YOUNG[key] : S.grown ? GROWN[key] : null)]);
   return pool.length ? pool[hash(group + key + name) % pool.length].split('{n}').join(name) : '';
 };
 const num = n => `<b data-count="${Math.round(n)}">${fmt(n)}</b>`;
@@ -100,7 +103,7 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
   // Emoji
   if (S.emo.length) {
     const [e, c] = S.emo[0];
-    add('emoji', '#ffd23f', '#1d1805', `<div class="c-k">Emoji of the year</div><div class="c-emo">${esc(e)}</div><div class="c-line">used ${fmt(c)} times. Runners-up: ${S.emo.slice(1, 4).map(x => esc(x[0])).join(' ')}</div><div class="c-roast" style="margin-top:10px">${esc(EMO_LINE[e] || R('emoji'))}</div>~SP~<div class="c-pair" style="border-color:#1d1805"><small>Everyone's signature</small><div class="c-sig">${P.filter(p => p.sig).slice(0, 6).map(p => `<span>${esc(p.sig)} ${esc(nm(p))}</span>`).join('')}</div></div>`);
+    add('emoji', '#ffd23f', '#1d1805', `<div class="c-k">Emoji of the year</div><div class="c-emo">${esc(e)}</div><div class="c-line">used ${fmt(c)} times. Runners-up: ${S.emo.slice(1, 4).map(x => esc(x[0])).join(' ')}</div><div class="c-roast" style="margin-top:10px">${esc(forDuo(S, [EMO_LINE[e] || '']).filter(Boolean)[0] || R('emoji'))}</div>~SP~<div class="c-pair" style="border-color:#1d1805"><small>${S.people.length > 2 ? "Everyone's signature" : 'Signature emojis'}</small><div class="c-sig">${P.filter(p => p.sig).slice(0, 6).map(p => `<span>${esc(p.sig)} ${esc(nm(p))}</span>`).join('')}</div></div>`);
   } else {
     add('emoji', '#ffd23f', '#1d1805', `<div class="c-k">Emoji of the year</div><div class="c-big" style="font-size:56px">None.</div><div class="c-roast">${esc(R('noemoji'))}</div>`);
   }
@@ -133,7 +136,7 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
 
   // Personality
   const cast = P.slice(0, 6);
-  add('persona', '#c6f432', '#142000', `<div class="c-k">Your group is</div><div class="c-mid" style="font-size:${S.persona.length > 52 ? 27 : 31}px;margin-top:16px">${esc(S.persona)}</div>~SP~<div class="c-cast">${cast.map(p => `<div>${mascot(p.role, 56)}<b>${esc(nm(p))}</b><span>${esc(ROLES[p.role].t.replace(/^The /, ''))}</span></div>`).join('')}</div><div class="c-chips" style="margin-top:16px">${S.traits.slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('')}</div>`);
+  add('persona', '#c6f432', '#142000', `<div class="c-k">${S.people.length > 2 ? 'Your group is' : 'You two are'}</div><div class="c-mid" style="font-size:${S.persona.length > 52 ? 27 : 31}px;margin-top:16px">${esc(S.persona)}</div>~SP~<div class="c-cast">${cast.map(p => `<div>${mascot(p.role, 56)}<b>${esc(nm(p))}</b><span>${esc(ROLES[p.role].t.replace(/^The /, ''))}</span></div>`).join('')}</div><div class="c-chips" style="margin-top:16px">${S.traits.slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('')}</div>`);
 
   // Most likely to…
   const likely = P.slice(0, 6);
@@ -178,7 +181,7 @@ export function buildReceipt(S, { group = 'Our group', blur = false, host = 'Cha
   const seed = hash(group + S.total);
   const bars = Array.from({ length: 46 }, (_, i) => `<i style="width:${1 + ((seed >> (i % 28)) + i * 7) % 3}px"></i>`).join('');
   const html = `<div class="card receipt" style="background:#fbf8f0;color:#1b1a17">
-    <div class="r-head"><b>CHAT AWARDS</b><span>GROUP CHAT RECEIPT</span><span>${esc(group)}</span></div>
+    <div class="r-head"><b>CHAT AWARDS</b><span>${S.people.length > 2 ? 'GROUP CHAT RECEIPT' : 'CHAT RECEIPT'}</span><span>${esc(group)}</span></div>
     <div class="r-meta"><span>ORDER #${esc(S.label.toUpperCase())}</span><span>${date}</span></div>
     <div class="r-cut"></div>
     ${row('MESSAGES', fmt(S.total))}${row('ACTIVE DAYS', fmt(S.days))}${row('PER DAY', fmt(S.perDay))}
@@ -214,9 +217,9 @@ export function buildLabel(S, { group = 'Our group', blur = false, host = 'ChatA
   const people = S.people.slice(0, 4).map(p => line(`<i>${esc(nm(p))}</i>`, pct(p.c), 'sub')).join('');
   const html = `<div class="card label" style="background:#ffffff;color:#111111">
     <div class="n-box">
-      <div class="n-title">Group Chat Facts</div>
+      <div class="n-title">${S.people.length > 2 ? 'Group Chat Facts' : 'Chat Facts'}</div>
       <div class="n-group">${esc(group)}</div>
-      <div class="n-sm">${S.people.length} members per group</div>
+      <div class="n-sm">${S.people.length > 2 ? `${S.people.length} members per group` : '2 people per chat'}</div>
       <div class="n-row n-serv"><span>Serving size</span><b>1 year (${esc(S.label)})</b></div>
       <div class="n-rule xl"></div>
       <div class="n-sm b">Amount per day</div>

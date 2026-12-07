@@ -112,7 +112,7 @@ export async function titleFrame({ group = 'Our group', label = '', total = 0, p
   x.fillStyle = INK; x.font = '800 40px Figtree, sans-serif';
   x.fillText(`${fmtN(total)} messages · ${people} nominees`, W / 2, y);
   x.font = '600 34px Figtree, sans-serif';
-  for (const t of balanced(x, joke || pick(JOKES, group), 600)) { y += 54; x.fillText(t, W / 2, y); }
+  for (const t of balanced(x, joke || pick(people > 2 ? JOKES : JOKES.filter(j => !/everyone|members/i.test(j)), group), 600)) { y += 54; x.fillText(t, W / 2, y); }
   if (host) { x.fillStyle = INK; x.font = '800 28px Unbounded, sans-serif'; x.fillText(host, W / 2, 1265 - 40); }
   return c;
 }
