@@ -136,6 +136,10 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const peak = parseFloat((vol.match(/max_volume: (-?[\d.]+) dB/) || [])[1]);
   ok(peak > -12 && peak < 0, `music is audible and not clipping (peak ${peak} dB)`);
+  // WhatsApp, iPhone Photos and others use the first frame as the thumbnail, so it must not be dark.
+  const first = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-frames:v', '1', '-vf', 'signalstats,metadata=print', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
+  const yavg = +(first.match(/signalstats\.YAVG=([\d.]+)/) || [])[1];
+  ok(yavg > 100, `the first frame (the thumbnail apps show) is the title screen, not black (brightness ${Math.round(yavg)})`);
 } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the video: ' + e.message); else console.log('  (ffprobe not installed, skipped playback check)'); }
 await page.click('#mdone');
 console.log('- after video');

@@ -118,9 +118,9 @@ function painter(slides, per, endHold) {
     const zoom = 1 + .03 * Math.min(1, u / per);
     const put = (im, dx, s) => { x.save(); x.translate(W / 2 + dx, H / 2); x.scale(s, s); x.drawImage(im, -W / 2, -H / 2, W, H); x.restore(); };
     x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
-    if (i === 0 && u < T) { // first card pops in
-      const e = ease(u / T); x.globalAlpha = e; put(img, 0, 1.12 - .12 * e); x.globalAlpha = 1;
-    } else if (u < T) { // push from the right
+    // The first frame must already show the first screen in full: WhatsApp, iPhone Photos and
+    // others use it as the video's thumbnail, and a fade from black made that thumbnail black.
+    if (i > 0 && u < T) { // push from the right
       const e = ease(u / T), prev = slides[i - 1].img;
       put(prev, -W * e, 1.03 - .06 * e);
       put(img, W * (1 - e), .96 + .04 * e);
