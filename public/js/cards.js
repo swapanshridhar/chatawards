@@ -77,17 +77,17 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
   if (you) C.push(personal(S, you, { group, blur, host }));
 
   // Talker
-  add('talker', '#2340ff', '#ffffff', `<div class="c-k">The Heartbeat</div><div class="c-big" ${named(tn)}</div><div class="c-line">sent ${Math.round(S.talkerShare * 100)}% of everything: ${num(T.c)} messages.</div>~SP~${rows(P.slice(0, 6).map(p => [nm(p), p.c / T.c * 100, Math.round(p.c / S.total * 100) + '%']), '#ffffff', 'rgba(255,255,255,.22)')}<div class="c-roast">${esc(R('talker', tn))}</div>`);
+  add('talker', '#2340ff', '#ffffff', `<div class="c-k">${ROLES.talker.t}</div><div class="c-big" ${named(tn)}</div><div class="c-line">sent ${Math.round(S.talkerShare * 100)}% of everything: ${num(T.c)} messages.</div>~SP~${rows(P.slice(0, 6).map(p => [nm(p), p.c / T.c * 100, Math.round(p.c / S.total * 100) + '%']), '#ffffff', 'rgba(255,255,255,.22)')}<div class="c-roast">${esc(R('talker', tn))}</div>`);
 
   // Ghost
   if (S.ghost) {
     const gn = nm(S.ghost), ratio = Math.round(T.c / S.ghost.c);
-    add('ghost', '#16130d', '#f6f0dc', `<div class="c-k">${P.length > 2 ? 'The Legend' : 'The quieter one'}</div><div class="c-big" ${named(gn)}</div><div class="c-line">${num(S.ghost.c)} message${S.ghost.c === 1 ? '' : 's'} ${inYear}.</div><div class="c-masc">${mascot('ghost', 150)}</div><div class="c-pair" style="border-color:#ffe14d"><small>${esc(tn)} needed</small><div class="c-mid" style="color:#ffe14d;margin-top:0">${fmt(ratio)} messages to say as much</div></div><div class="c-roast">${esc(R('ghost', gn))}</div>`);
+    add('ghost', '#16130d', '#f6f0dc', `<div class="c-k">${P.length > 2 ? ROLES.ghost.t : 'The quieter one'}</div><div class="c-big" ${named(gn)}</div><div class="c-line">${num(S.ghost.c)} message${S.ghost.c === 1 ? '' : 's'} ${inYear}.</div><div class="c-masc">${mascot('ghost', 150)}</div><div class="c-pair" style="border-color:#ffe14d"><small>${esc(tn)} needed</small><div class="c-mid" style="color:#ffe14d;margin-top:0">${fmt(ratio)} messages to say as much</div></div><div class="c-roast">${esc(R('ghost', gn))}</div>`);
   }
 
   // Peak hour
   const ow = S.owl, pk = hourName(S.peak);
-  add('night', '#10163a', '#f4f2ff', `<div class="c-k">Peak hour</div><div class="c-big" style="font-size:${bigSize(pk)}px">${pk}</div><div class="c-line">is when this chat is loudest.</div>~SP~${cols(S.hours, '#f4f2ff', S.peak, '#ffd23f', ['12a', '6a', '12p', '6p'], 170)}${ow ? `<div class="c-pair" style="border-color:#ffd23f"><small>Night owl</small><div class="c-mid" style="margin-top:0;font-size:24px">${esc(nm(ow))}: ${Math.round(ow.night / ow.c * 100)}% after midnight</div></div>` : ''}<div class="c-roast">${esc(R(S.peak < 5 || S.peak >= 22 ? 'night' : S.peak < 12 ? 'morning' : S.peak < 18 ? 'afternoon' : 'evening'))}</div>`);
+  add('night', '#10163a', '#f4f2ff', `<div class="c-k">Peak hour</div><div class="c-big" style="font-size:${bigSize(pk)}px">${pk}</div><div class="c-line">is when this chat is loudest.</div>~SP~${cols(S.hours, '#f4f2ff', S.peak, '#ffd23f', ['12a', '6a', '12p', '6p'], 170)}${ow ? `<div class="c-pair" style="border-color:#ffd23f"><small>${ROLES.owl.t}</small><div class="c-mid" style="margin-top:0;font-size:24px">${esc(nm(ow))}: ${Math.round(ow.night / ow.c * 100)}% after midnight</div></div>` : ''}<div class="c-roast">${esc(R(S.peak < 5 || S.peak >= 22 ? 'night' : S.peak < 12 ? 'morning' : S.peak < 18 ? 'afternoon' : 'evening'))}</div>`);
 
   // Reply speed
   if (S.fast) {
@@ -111,7 +111,7 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
 
   // Revival
   const st = S.starter, sn = nm(st);
-  add('revival', '#ff9f1c', '#2a1600', `<div class="c-k">The Spark</div><div class="c-big" ${named(sn)}</div><div class="c-line">brought the chat back after 6+ hours of silence <b>${num(st.start)} times</b>.</div>~SP~${rows([...P].sort((a, b) => b.start - a.start).slice(0, 5).map(p => [nm(p), p.start / st.start * 100, fmt(p.start)]), '#2a1600', 'rgba(42,22,0,.15)')}<div class="c-roast">${esc(R('revival'))}</div>`);
+  add('revival', '#ff9f1c', '#2a1600', `<div class="c-k">${ROLES.starter.t}</div><div class="c-big" ${named(sn)}</div><div class="c-line">brought the chat back after 6+ hours of silence <b>${num(st.start)} times</b>.</div>~SP~${rows([...P].sort((a, b) => b.start - a.start).slice(0, 5).map(p => [nm(p), p.start / st.start * 100, fmt(p.start)]), '#2a1600', 'rgba(42,22,0,.15)')}<div class="c-roast">${esc(R('revival'))}</div>`);
 
   // Biggest day + year heatmap + weekdays
   const endD = S.yearMode ? new Date(S.year, 11, 31) : new Date(S.lastT);
@@ -128,7 +128,7 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
   add('bigday', '#fffaf0', '#16130d', `<div class="c-k">Biggest day</div><div class="c-big" style="font-size:${bigSize(bd, 80)}px;color:#ff4a1c">${bd}</div><div class="c-line">${num(S.bigDay.c)} messages in one day. ${esc(R('bigday'))}</div><div class="c-hm">${cells}</div>~SP~<div class="c-pair" style="border-color:#16130d"><small>Longest streak</small><div class="c-mid" style="margin-top:0">${fmt(S.streak)} days in a row</div></div><div class="c-pair" style="border-color:#16130d"><small>Loudest weekday: ${WEEKDAYS[S.loudDay]}</small>${cols(S.wd, '#16130d', S.loudDay, '#ff4a1c', ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 70)}</div>`);
 
   // Evidence
-  add('evidence', '#d7263d', '#ffffff', `<div class="c-k">Behind the scenes</div>${S.mediaKing ? `<div class="c-pair" style="border-color:#ffffff;margin-top:22px"><small>The Entertainer</small><div class="c-mid" ${named(nm(S.mediaKing), 30, { spacing: -.02, min: 20 }, "margin-top:0;")}</div><div class="c-line" style="margin-top:4px">${num(S.mediaKing.media)} photos, videos and stickers. ${esc(R('media'))}</div></div>` : ''}~SP~<div class="c-pair" style="border-color:#ffffff"><small>The Perfectionist</small>${S.deleter ? `<div class="c-mid" ${named(nm(S.deleter), 30, { spacing: -.02, min: 20 }, "margin-top:0;")}</div><div class="c-line" style="margin-top:4px">${num(S.deleter.del)} deleted messages. ${esc(R('deleted'))}</div>` : `<div class="c-mid" style="margin-top:0">Nobody</div><div class="c-line" style="margin-top:4px">${esc(R('clean'))}</div>`}</div>`);
+  add('evidence', '#d7263d', '#ffffff', `<div class="c-k">Behind the scenes</div>${S.mediaKing ? `<div class="c-pair" style="border-color:#ffffff;margin-top:22px"><small>${ROLES.media.t}</small><div class="c-mid" ${named(nm(S.mediaKing), 30, { spacing: -.02, min: 20 }, "margin-top:0;")}</div><div class="c-line" style="margin-top:4px">${num(S.mediaKing.media)} photos, videos and stickers. ${esc(R('media'))}</div></div>` : ''}~SP~<div class="c-pair" style="border-color:#ffffff"><small>${ROLES.deleter.t}</small>${S.deleter ? `<div class="c-mid" ${named(nm(S.deleter), 30, { spacing: -.02, min: 20 }, "margin-top:0;")}</div><div class="c-line" style="margin-top:4px">${num(S.deleter.del)} deleted messages. ${esc(R('deleted'))}</div>` : `<div class="c-mid" style="margin-top:0">Nobody</div><div class="c-line" style="margin-top:4px">${esc(R('clean'))}</div>`}</div>`);
 
   // Personality
   const cast = P.slice(0, 6);
@@ -148,11 +148,11 @@ export function buildCards(S, { group = 'Our group', blur = false, host = 'ChatA
 export function recap(S, { group = 'Our group', blur = false, host = '' } = {}) {
   if (!S || !S.total) return '';
   const nm = p => blur ? [...p.d][0] + '•••' : p.d;
-  const L = [`${group}: the ${S.label} Chat Awards`, `💬 ${fmt(S.total)} messages in ${fmt(S.days)} days`, `❤️ The Heartbeat: ${nm(S.talker)} (${Math.round(S.talkerShare * 100)}%)`];
-  if (S.ghost) L.push(`👑 The Legend: ${nm(S.ghost)} (${fmt(S.ghost.c)} messages)`);
+  const L = [`${group}: the ${S.label} Chat Awards`, `💬 ${fmt(S.total)} messages in ${fmt(S.days)} days`, `${ROLES.talker.e} ${ROLES.talker.t}: ${nm(S.talker)} (${Math.round(S.talkerShare * 100)}%)`];
+  if (S.ghost) L.push(`${ROLES.ghost.e} ${ROLES.ghost.t}: ${nm(S.ghost)} (${fmt(S.ghost.c)} messages)`);
   L.push(`🌙 Peak hour: ${hourName(S.peak)}`);
-  if (S.fast) L.push(`🚀 Fastest replies: ${nm(S.fast)} (${replyTime(S, S.fast.avg)})`);
-  L.push(`⚡ The Spark: ${nm(S.starter)} (${fmt(S.starter.start)} times)`);
+  if (S.fast) L.push(`${ROLES.fast.e} Fastest replies: ${nm(S.fast)} (${replyTime(S, S.fast.avg)})`);
+  L.push(`${ROLES.starter.e} ${ROLES.starter.t}: ${nm(S.starter)} (${fmt(S.starter.start)} times)`);
   L.push(`📅 Biggest day: ${dayName(S.bigDay.k, !S.yearMode)} (${fmt(S.bigDay.c)} messages)`);
   if (S.emo.length) L.push(`Emoji of the year: ${S.emo[0][0]}`);
   L.push(`Verdict: ${S.persona}`, `Make yours: ${host || 'Chat Awards'}`);

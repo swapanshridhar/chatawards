@@ -78,6 +78,39 @@ test('no card, in any region, shows a word that puts someone down', () => {
   assert.ok(checked > 200, `only ${checked} cards checked`);
 });
 
+// Titles used to be hardcoded on each card, which is how "Night owl" survived
+// next to "The Night Owl". This catches the whole class, not one instance.
+test('no card spells an award title differently from ROLES', () => {
+  const canonical = [...new Set(Object.values(ROLES).map(r => r.t))];
+  for (const region of REGION_IDS) {
+    for (const g of Object.values(groupsFor(region))) {
+      const S = analyze(parse(makeChat(g, YEAR)), YEAR);
+      const o = { group: g.group, host: 'chatawards.lol', me: S.people[0] && S.people[0].n };
+      const texts = [
+        ...[...buildCards(S, o), ...buildPlayers(S, o), buildReport(S, o), buildPoster(S, o),
+            buildReceipt(S, o), buildLabel(S, o)].filter(Boolean).map(c => visibleText(c.html)),
+        recap(S, o),
+      ];
+      for (const text of texts) {
+        for (const title of canonical) {
+          // Match the title however it is cased, then insist it is cased canonically.
+          const bare = title.replace(/^The /, '');
+          for (const m of text.matchAll(new RegExp(`\\b(the )?${bare}\\b`, 'gi'))) {
+            const hit = m[0];
+            // Allowed: the canonical title, the bare title, all-caps (player cards
+            // upper-case it), and all-lowercase (the group verdict uses the words
+            // as ordinary prose: "Chaotic night owls with..."). Anything else is a
+            // half-capitalised variant, i.e. a title that has drifted.
+            const ok = hit === title || hit === bare
+              || hit === hit.toUpperCase() || hit === hit.toLowerCase();
+            assert.ok(ok, `${region}/${g.group}: found "${hit}" but ROLES says "${title}"`);
+          }
+        }
+      }
+    }
+  }
+});
+
 test('the awards card names each award exactly as ROLES does', () => {
   const S = analyze(parse(makeChat(groupsFor('in').hostel, YEAR)), YEAR);
   const card = buildCards(S, { group: 'Hostel 4B', host: 'chatawards.lol' }).find(c => c.key === 'awards');
