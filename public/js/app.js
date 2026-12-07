@@ -285,6 +285,8 @@ document.addEventListener('paste', e => {
 const TABS = { ios: ['t-ios', 'steps-ios'], and: ['t-and', 'steps-and'], pc: ['t-pc', 'steps-pc'] };
 const tab = which => Object.entries(TABS).forEach(([k, [b, list]]) => { $(b).setAttribute('aria-pressed', k === which); $(list).hidden = k !== which; });
 Object.keys(TABS).forEach(k => { $(TABS[k][0]).onclick = () => tab(k); });
+// "iPhone steps" and "Android steps" links in the Computer tab, for when the computer can't export.
+document.querySelectorAll('[data-tab]').forEach(a => { a.onclick = e => { e.preventDefault(); tab(a.dataset.tab); $(TABS[a.dataset.tab][0]).focus(); }; });
 const isAndroid = /android/i.test(navigator.userAgent);
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 'pc' : 'ios');
