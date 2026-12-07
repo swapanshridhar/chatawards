@@ -60,10 +60,45 @@ export async function cardToBlob(card, { scale = 3, type = 'image/png', quality 
   return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('blank')), type, quality));
 }
 
+// The page's own CSS as text, with every url() made absolute so it still works pasted inline.
+let cssText = null;
+function pageCss() {
+  if (cssText !== null) return cssText;
+  try {
+    cssText = [...document.styleSheets].filter(s => s.href && new URL(s.href).origin === location.origin)
+      .map(s => [...s.cssRules].map(r => r.cssText).join('\n')
+        .replace(/url\((['"]?)(?!data:|blob:|https?:)([^'")]+)\1\)/g, (_, q, u) => `url("${new URL(u, s.href).href}")`))
+      .join('\n');
+  } catch { cssText = ''; }
+  return cssText;
+}
+
+// Firefox doesn't load fonts into that copy either, so html2canvas measured text with a fallback
+// font and drew it with the real one (squashed headings, gaps between words). For Firefox, the
+// fonts go in as data: URLs: read once from this site (often the offline cache), nothing sent anywhere.
+const needsDataFonts = /Firefox\//.test(navigator.userAgent);
+let fontCss = null;
+async function cardCss() {
+  const css = pageCss();
+  if (!needsDataFonts || !css) return css;
+  if (fontCss) return fontCss;
+  const urls = [...new Set([...css.matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m => m[1]))];
+  const data = {};
+  await Promise.all(urls.map(async u => {
+    try {
+      const b = await (await fetch(u)).blob();
+      data[u] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(new Blob([b], { type: 'font/woff2' })); });
+    } catch { /* keep the plain url */ }
+  }));
+  fontCss = css.replace(/url\("([^"]+\.woff2)"\)/g, (m, u) => data[u] ? `url("${data[u]}")` : m);
+  return fontCss;
+}
+
 // Renders one card to a canvas (360x640 times scale).
 export async function cardToCanvas(card, scale = 3) {
   const html2canvas = await h2c();
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const cloneCss = await cardCss();
   const stage = document.getElementById('stage');
   stage.innerHTML = card.html;
   const el = stage.firstElementChild;
@@ -71,7 +106,18 @@ export async function cardToCanvas(card, scale = 3) {
   try {
     return await html2canvas(el, {
       scale, backgroundColor: card.bg, logging: false, scrollX: 0, scrollY: -window.scrollY,
-      onclone: d => { d.getElementById('stage').style.opacity = '1'; },
+      // The copy only needs the card: skip the stylesheet link (its CSS goes in inline below) and the
+      // page's other images, so the copy asks for nothing.
+      ignoreElements: n => (cloneCss && n.tagName === 'LINK' && n.rel === 'stylesheet') || (n.tagName === 'IMG' && !stage.contains(n)),
+      onclone: async d => {
+        d.getElementById('stage').style.opacity = '1';
+        // Firefox won't load the stylesheet into html2canvas's copy of the page (the security policy's
+        // 'self' doesn't match there), so cards came out unstyled. Give the copy the same CSS inline.
+        const css = cloneCss;
+        if (css) { d.querySelectorAll('link[rel="stylesheet"]').forEach(l => l.remove()); const st = d.createElement('style'); st.textContent = css; d.head.appendChild(st); }
+        // Measure text only once every font is in (html2canvas waits for this promise).
+        if (d.fonts) { await Promise.all([...d.fonts].map(f => f.load().catch(() => {}))); await d.fonts.ready; }
+      },
     });
   } finally { stage.innerHTML = ''; }
 }
