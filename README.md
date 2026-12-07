@@ -122,7 +122,6 @@ Never send anything from a chat.
 Roughly in order of how much they matter.
 
 - [ ] **Set up the contact address** `hello@chatawards.lol` with Cloudflare Email Routing (free), so the address already in `site.config.json` actually receives mail.
-- [ ] **Make the repository public,** or drop the GitHub link from the footer. The footer now links here, and that link 404s for everyone while the repository is private.
 - [ ] **Test on real phones.** An iPhone (export, Save to Files, pick the file, then Share to get images into Photos) and an Android phone (install, then Export chat and pick Chat Awards). Nothing below the simulator and desktop browsers has been tried yet.
 - [ ] **Show a placeholder instead of a phone number.** Members who are not saved as contacts appear in an export as `+91 98xxx xxxxx`, and the cards put that straight onto an image meant to be shared. They should read "Member 3" or similar.
 - [ ] **Check the video's audio in every browser.** The encoder prefers AAC and falls back to Opus. Opus inside an MP4 can play silently, or be refused outright, by iPhone Photos, WhatsApp and Instagram.
