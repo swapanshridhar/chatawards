@@ -41,6 +41,10 @@ const brand = brandInstagram
   ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><p class="tag">Posting your cards? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>`
   : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
 // User first (the group is the star), and "built" so the author is clearly the builder.
+// Open source: the strongest privacy proof there is, so say it where people finish reading.
+const source = github
+  ? `<p class="small"><b>Open source.</b> Nothing you add here is uploaded, and anyone can <a href="${esc(github)}" target="_blank" rel="noopener">read every line of the code</a>.</p>`
+  : '';
 const byline = `<span class="star">Starring your group.</span> <span class="built">Built with ❤️${author ? ` by <b>${esc(author)}</b>` : ''}</span>`;
 
 const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
@@ -48,6 +52,7 @@ for (const f of files) {
   let s = await readFile(root + f, 'utf8');
   s = s.split(cfg.url).join(url).split(cfg.contact).join(contact).split(`host: '${oldHost}'`).join(`host: '${newHost}'`);
   s = s.replace(/<!-- social:start -->[\s\S]*?<!-- social:end -->/g, `<!-- social:start -->${social}<!-- social:end -->`);
+  s = s.replace(/<!-- source:start -->[\s\S]*?<!-- source:end -->/g, `<!-- source:start -->${source}<!-- source:end -->`);
   s = s.replace(/<!-- brand:start -->[\s\S]*?<!-- brand:end -->/g, `<!-- brand:start -->${brand}<!-- brand:end -->`);
   s = s.replace(/(<p class="byline">)[\s\S]*?(<!-- social:start -->)/g, `$1${byline}$2`);
   s = s.replace(/instagram: '[^']*'/, `instagram: '${brandInstagram}'`);

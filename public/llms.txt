@@ -7,6 +7,8 @@ Chat Awards is a free static website at https://chatawards.lol. A person exports
 a group chat from WhatsApp, drops the file in, and gets a set of shareable cards
 about their group, plus a vertical MP4 for Reels, Shorts and Status.
 
+Source code (open source, MIT licence): https://github.com/swapanshridhar/chatawards
+
 Built by Swapan Shridhar (https://www.linkedin.com/in/shridharswapan,
 https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 
