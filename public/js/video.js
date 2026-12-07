@@ -8,9 +8,10 @@ const W = 720, H = 1280, FPS = 30, T = .45;
 // the bottom and the lower right of a vertical video. Every screen is scaled into the area they
 // leave clear, and the margins are filled with that screen's own colour, so it still reads as one
 // full-screen card with nothing important under the app's buttons.
-const SAFE_TOP = .07, SAFE_BOTTOM = .17, BLEED = .08;
-const KC = 1 - SAFE_TOP - SAFE_BOTTOM, KB = KC / (1 - BLEED);  // clear screens; cards with footer bleed
-const SYC = H * SAFE_TOP + KC * H / 2, SYB = H * SAFE_TOP + KB * H / 2;
+const SAFE_TOP = .07, SAFE_BOTTOM = .17;
+// Every screen, cards included, fits between the safe lines: the card footer carries our Instagram
+// handle, so it must not go under the caption.
+const K = 1 - SAFE_TOP - SAFE_BOTTOM, SY = H * SAFE_TOP + K * H / 2;
 const ease = t => 1 - Math.pow(1 - t, 3);
 const tick = () => new Promise(r => setTimeout(r, 0));
 const rr = (x, a, b, w, h, r) => x.roundRect ? x.roundRect(a, b, w, h, r) : x.rect(a, b, w, h);
@@ -125,8 +126,7 @@ function painter(slides, per, endHold) {
     const zoom = 1 + .03 * Math.min(1, u / per);
     const put = (o, dx, s) => {
       x.save(); x.translate(dx, 0); x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
-      const card = !o.title && o !== slides.end, k = card ? KB : KC;
-      x.translate(W / 2, card ? SYB : SYC); x.scale(k * s, k * s); x.drawImage(o.img, -W / 2, -H / 2, W, H); x.restore();
+      x.translate(W / 2, SY); x.scale(K * s, K * s); x.drawImage(o.img, -W / 2, -H / 2, W, H); x.restore();
     };
     x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
     // The first frame must already show the first screen in full: WhatsApp, iPhone Photos and
