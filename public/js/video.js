@@ -52,48 +52,60 @@ function wrap(x, text, maxW, lines = 2) {
   if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, '') + '…'; }
   return out;
 }
-async function titleFrame({ group = 'Our group', label = '', total = 0, people = 0, host = '', brand = 'Chat Awards', joke = '' }) {
+// Two lines of similar length, so a joke never ends with one word on its own line.
+function balanced(x, text, maxW) {
+  if (x.measureText(text).width <= maxW) return [text];
+  const w = text.split(' '); let best = null;
+  for (let i = 1; i < w.length; i++) {
+    const a = w.slice(0, i).join(' '), b = w.slice(i).join(' ');
+    const m = Math.max(x.measureText(a).width, x.measureText(b).width);
+    if (m <= maxW && (!best || m < best[0])) best = [m, [a, b]];
+  }
+  return best ? best[1] : wrap(x, text, maxW, 2);
+}
+
+// The opening title screen, in the same flat, bold sticker style as the cards that follow:
+// solid brand yellow, ink type, the group name on a sticker with a thick outline and a hard shadow.
+export async function titleFrame({ group = 'Our group', label = '', total = 0, people = 0, host = '', brand = 'Chat Awards', joke = '' }) {
+  const INK = '#16130d', CREAM = '#fffaf0';
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   await Promise.all(['800 72px Unbounded', '700 40px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
-  x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
-  // Spotlights from the top corners, like an awards night.
-  for (const [sx, ex] of [[-60, 470], [W + 60, 250]]) {
-    const g = x.createLinearGradient(sx, 0, ex, 1100);
-    g.addColorStop(0, 'rgba(255,225,77,.22)'); g.addColorStop(1, 'rgba(255,225,77,0)');
-    x.fillStyle = g; x.beginPath(); x.moveTo(sx - 40, 0); x.lineTo(sx + 120, 0); x.lineTo(ex + 170, 1150); x.lineTo(ex - 170, 1150); x.closePath(); x.fill();
-  }
-  // Confetti, kept to the edges so it never covers the words.
+  x.fillStyle = '#ffe14d'; x.fillRect(0, 0, W, H);
+  // Flat confetti in the cards' colours, kept to the edges so it never covers the words.
   let r = 99; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const cols = ['#ff4a1c', '#ffd23f', '#4cc9f0', '#c77dff', '#fff4e0', '#c6f432'];
+  const cols = ['#ff4a1c', INK, '#2340ff', '#ff6fb5', '#00c2d1', '#c6f432'];
   for (let i = 0; i < 46; i++) {
-    const top = i % 2 === 0, px = rnd() * W, py = top ? 30 + rnd() * 170 : 1080 + rnd() * 170;
+    const top = i % 2 === 0, px = rnd() * W, py = top ? 30 + rnd() * 150 : 1100 + rnd() * 120;
     x.save(); x.translate(px, py); x.rotate(rnd() * Math.PI); x.fillStyle = cols[i % cols.length];
     x.fillRect(-7, -3, 10 + rnd() * 10, 6 + rnd() * 4); x.restore();
   }
   x.textAlign = 'center';
+  x.fillStyle = INK; x.font = '800 30px Figtree, sans-serif';
+  x.fillText(label && label !== 'All time' ? `PRESENTING THE ${label}` : 'PRESENTING THE ALL-TIME', W / 2, 225);
   const mark = new Image(); mark.src = new URL('../img/mark.svg', import.meta.url).href;
   await mark.decode().catch(() => {});
   if (mark.naturalWidth) x.drawImage(mark, W / 2 - 85, 255, 170, 170);
-  x.fillStyle = '#ffe14d'; x.font = '800 32px Figtree, sans-serif';
-  x.fillText(label && label !== 'All time' ? `PRESENTING THE ${label}` : 'PRESENTING THE ALL-TIME', W / 2, 225);
+  x.fillStyle = INK;
   fitFont(x, brand.toUpperCase(), s => `800 ${s}px Unbounded, sans-serif`, 640, 86, 50);
   x.fillText(brand.toUpperCase(), W / 2, 530);
-  x.fillStyle = '#fff4e0'; x.font = '700 34px Figtree, sans-serif'; x.fillText('for the members of', W / 2, 600);
-  // Group name on a cream card, one or two lines.
-  let gs = fitFont(x, group, s => `800 ${s}px Unbounded, sans-serif`, 560, 60, 34);
+  x.font = '700 34px Figtree, sans-serif'; x.fillText('for the members of', W / 2, 600);
+  // Group name on a sticker: cream panel, thick ink outline, hard offset shadow, like the site's cards.
+  let gs = fitFont(x, group, s => `800 ${s}px Unbounded, sans-serif`, 540, 60, 34);
   let gl = [group];
-  if (x.measureText(group).width > 560) { gl = wrap(x, group, 560, 2); gs = 34; }
-  const boxH = gl.length * gs * 1.2 + 56;
-  x.fillStyle = '#fff4e0'; x.beginPath(); rr(x, 50, 630, W - 100, boxH, 28); x.fill();
-  x.fillStyle = '#16130d';
-  gl.forEach((t, i) => x.fillText(t, W / 2, 630 + 28 + gs * .95 + i * gs * 1.2));
-  let y = 630 + boxH + 80;
-  x.fillStyle = '#ffe14d'; x.font = '800 40px Figtree, sans-serif';
+  if (x.measureText(group).width > 540) { gl = wrap(x, group, 540, 2); gs = 34; }
+  const bx = 56, by = 630, bw = W - 112, bh = gl.length * gs * 1.2 + 56;
+  x.fillStyle = INK; x.beginPath(); rr(x, bx + 10, by + 10, bw, bh, 28); x.fill();
+  x.fillStyle = CREAM; x.beginPath(); rr(x, bx, by, bw, bh, 28); x.fill();
+  x.strokeStyle = INK; x.lineWidth = 6; x.beginPath(); rr(x, bx, by, bw, bh, 28); x.stroke();
+  x.fillStyle = INK;
+  gl.forEach((t, i) => x.fillText(t, W / 2, by + 28 + gs * .95 + i * gs * 1.2));
+  let y = by + bh + 86;
+  x.fillStyle = INK; x.font = '800 40px Figtree, sans-serif';
   x.fillText(`${fmtN(total)} messages · ${people} nominees`, W / 2, y);
-  x.fillStyle = '#fff4e0'; x.font = '600 34px Figtree, sans-serif';
-  for (const t of wrap(x, joke || pick(JOKES, group), 600, 2)) { y += 54; x.fillText(t, W / 2, y); }
-  if (host) { x.fillStyle = '#ffe14d'; x.font = '800 28px Unbounded, sans-serif'; x.fillText(host, W / 2, 1265 - 40); }
+  x.font = '600 34px Figtree, sans-serif';
+  for (const t of balanced(x, joke || pick(JOKES, group), 600)) { y += 54; x.fillText(t, W / 2, y); }
+  if (host) { x.fillStyle = INK; x.font = '800 28px Unbounded, sans-serif'; x.fillText(host, W / 2, 1265 - 40); }
   return c;
 }
 
