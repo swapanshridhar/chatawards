@@ -119,7 +119,9 @@ p{margin:0}
 .step.current{box-shadow:5px 5px 0 var(--line),0 0 0 3px var(--tomato),0 0 22px 6px color-mix(in srgb,var(--tomato) 45%,transparent);animation:step-glow 2.2s ease-in-out infinite}
 @keyframes step-glow{50%{box-shadow:5px 5px 0 var(--line),0 0 0 3px var(--tomato),0 0 36px 13px color-mix(in srgb,var(--tomato) 70%,transparent)}}
 @media (prefers-reduced-motion:reduce){.step.current{animation:none}}
-.step.current .step-h::after{content:"Do this now";margin-left:auto;flex:none;font:800 11px/1 var(--t);letter-spacing:.05em;text-transform:uppercase;background:var(--lemon);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:6px 10px}
+/* The tag sits on the card's top edge, so it never squeezes the heading on a phone. */
+.step{position:relative}
+.step.current::before{content:"Do this now";position:absolute;top:-14px;right:18px;z-index:1;font:800 11px/1 var(--t);letter-spacing:.05em;text-transform:uppercase;background:var(--lemon);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:6px 10px}
 .step.done .num{font-size:0}
 .step.done .num::after{content:"✓";font-size:17px}
 .step.waiting{opacity:.55}
