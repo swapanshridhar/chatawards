@@ -21,5 +21,16 @@
 /sw.js
   Cache-Control: no-cache
 
+# Code must always match the page it was deployed with. Browsers keep a copy but check it on
+# every load (a quick 304 when unchanged), instead of reusing yesterday's file for hours.
+/css/*
+  Cache-Control: no-cache
+
+/js/*
+  Cache-Control: no-cache
+
+/llms.txt
+  Cache-Control: no-cache
+
 /manifest.webmanifest
   Content-Type: application/manifest+json
