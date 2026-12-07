@@ -46,7 +46,8 @@ function render(keepIndex) {
 }
 // "You are" picker: everyone in the chat, busiest first.
 function fillMe() {
-  const sel = $('me'), names = (S.people || []).map(p => p.n);
+  // The hidden sample never fills this: only the names in the visitor's own chat.
+  const sel = $('me'), names = state.sample ? [] : (S.people || []).map(p => p.n);
   const sig = names.join('\n');
   if (sel.dataset.sig !== sig) {
     sel.dataset.sig = sig;
@@ -74,7 +75,8 @@ sc.addEventListener('scroll', () => {
 });
 sc.addEventListener('click', e => {
   const r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-  if (x < .3) go(cur - 1); else if (x > .7) go(cur + 1);
+  // Edges step through the cards; the middle opens this card fullscreen.
+  if (x < .3) go(cur - 1); else if (x > .7) go(cur + 1); else openPlayer(cur);
 });
 sc.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
@@ -153,7 +155,10 @@ function closePlayer() {
   document.body.style.overflow = '';
   cancelAnimationFrame(pRaf);
   if (lastFocus) lastFocus.focus();
+  // First close after an upload: land on step 3, the choices.
+  if (goStep3) { goStep3 = false; $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }
 }
+let goStep3 = false;
 $('pclose').onclick = closePlayer;
 $('ptapl').onclick = () => { if (!held) pShow(pi - 1); };
 $('ptapr').onclick = () => { if (!held) { if (pi < CARDS.length - 1) pShow(pi + 1); else pPause(true); } };
@@ -185,7 +190,7 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.key === 'Escape' && !$('modal').hidden) $('modal').hidden = true;
+  if (e.key === 'Escape' && !$('modal').hidden) closeModal();
 });
 const playerRO = new ResizeObserver(pFit);
 playerRO.observe(pstage);
@@ -232,10 +237,18 @@ async function useText(text, name) {
   state.group = name || 'Our group';
   $('gname').value = state.group;
   blobs.clear();
-  $('srcnote').textContent = `Your chat: ${fmt(msgs.length)} messages, read on this device only.`;
+  $('srcnote').textContent = '';
   status('');
   render(false);
-  if (!$('status').textContent) status('Done. Pick your name under "You are" to get your own card.');
+  // Steps 3 and 4 open only for a real chat, so sample names never show up in "Which one is you?".
+  ['step3', 'step4'].forEach(id => $(id).classList.remove('locked'));
+  ['step1', 'drop'].forEach(id => $(id).classList.add('done'));
+  $('loaded').hidden = false;
+  $('loaded').textContent = `✓ ${state.group}: ${fmt(msgs.length)} messages, read on this device only.`;
+  $('filebtn').textContent = 'Choose a different chat';
+  $('drop-hint').hidden = true;
+  installTip();
+  goStep3 = true;
   if (navigator.vibrate) navigator.vibrate(30);
   track('cards_made');
   openPlayer(0);
@@ -258,25 +271,25 @@ document.addEventListener('paste', e => {
 });
 
 /* ---------- export steps, install, QR ---------- */
-const tab = ios => {
-  $('t-ios').setAttribute('aria-pressed', ios); $('t-and').setAttribute('aria-pressed', !ios);
-  $('steps-ios').hidden = !ios; $('steps-and').hidden = ios;
-};
-$('t-ios').onclick = () => tab(true);
-$('t-and').onclick = () => tab(false);
+const TABS = { ios: ['t-ios', 'steps-ios'], and: ['t-and', 'steps-and'], pc: ['t-pc', 'steps-pc'] };
+const tab = which => Object.entries(TABS).forEach(([k, [b, list]]) => { $(b).setAttribute('aria-pressed', k === which); $(list).hidden = k !== which; });
+Object.keys(TABS).forEach(k => { $(TABS[k][0]).onclick = () => tab(k); });
 const isAndroid = /android/i.test(navigator.userAgent);
-if (isAndroid) tab(false);
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 'pc' : 'ios');
 
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (isAndroid) $('install').hidden = false; });
+// Android only: once installed, WhatsApp's share menu lists Chat Awards, so the file step goes away. iPhone gains nothing from it.
+const installTip = () => { $('installtip').hidden = !(isAndroid && installEvt && !state.sample); };
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installTip(); });
 $('install').onclick = async () => {
   if (!installEvt) return;
   installEvt.prompt();
   const r = await installEvt.userChoice;
-  if (r.outcome === 'accepted') { $('install').hidden = true; status('Installed. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
+  if (r.outcome === 'accepted') { $('installtip').hidden = true; sstatus('Added. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
   installEvt = null;
 };
-window.addEventListener('appinstalled', () => { $('install').hidden = true; });
+window.addEventListener('appinstalled', () => { $('installtip').hidden = true; });
 
 if (matchMedia('(pointer: fine) and (min-width: 981px)').matches) {
   loadScript(new URL('../vendor/qrcode-1.4.4.js', import.meta.url).href, 'qrcode').then(qrcode => {
@@ -310,43 +323,94 @@ async function cardFile(c) {
 }
 const shareText = () => `Our group chat's awards are in. Make yours: ${SITE.url}${SITE.instagram ? ` and tag @${SITE.instagram}` : ''}`;
 
-function showImage(blob) {
-  const wrap = document.createElement('div');
-  const img = new Image(); img.src = URL.createObjectURL(blob); img.alt = 'Your card';
-  const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '10px';
-  p.textContent = 'Press and hold the image (phone) or right-click it (computer) to save it.';
-  wrap.append(img, p);
-  modal('Your card', wrap);
+let onModalClose = null, jobOpen = false;
+function closeModal() {
+  $('modal').hidden = true;
+  const f = onModalClose; onModalClose = null; jobOpen = false;
+  if (f) f();
 }
-function modal(title, node, action) {
+// actions: [{ label, id, alt, keep (stay open), run(button) }]. onClose runs when it closes any other way.
+function modal(title, node, actions = [{ label: 'Done' }], onClose = null) {
+  onModalClose = null; jobOpen = false;
+  document.querySelector('.mbox').classList.remove('zoom');
   $('mtitle').textContent = title;
-  const b = $('mbody'); b.innerHTML = ''; b.appendChild(node);
-  const btn = $('mclose');
-  btn.textContent = action ? action.label : 'Done';
-  btn.onclick = () => { $('modal').hidden = true; if (action) action.run(); };
-  $('modal').hidden = false; btn.focus();
-}
-$('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').hidden = true; });
-
-// Share needs a fresh tap if making the images took a while (Safari), so ask for one.
-async function doShare(files) {
-  const r = await shareFiles(files, shareText());
-  if (r === 'failed') {
-    const p = document.createElement('p'); p.textContent = files.length > 1 ? `${files.length} images are ready.` : 'Your image is ready.';
-    modal('Ready to share', p, { label: 'Share now', run: () => shareFiles(files, shareText()) });
+  const b = $('mbody'); b.innerHTML = ''; if (node) b.appendChild(node);
+  const row = $('mbtns'); row.innerHTML = '';
+  for (const a of actions) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn' + (a.alt ? ' alt' : ''); btn.textContent = a.label;
+    if (a.id) btn.id = a.id;
+    btn.onclick = () => { if (!a.keep) { onModalClose = null; closeModal(); } if (a.run) a.run(btn); };
+    row.appendChild(btn);
   }
-  return r;
+  onModalClose = onClose;
+  $('modal').hidden = false;
+  if (row.firstChild) row.firstChild.focus();
 }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && !jobOpen) closeModal(); });
+
+// A long job (the video): progress bar and Cancel, centre stage.
+function job(title) {
+  const ctl = new AbortController();
+  const wrap = document.createElement('div'); wrap.className = 'job';
+  const bar = document.createElement('div'); bar.className = 'jbar';
+  const fill = document.createElement('i'); bar.appendChild(fill);
+  const txt = document.createElement('p'); txt.className = 'small'; txt.textContent = 'Starting…';
+  wrap.append(bar, txt);
+  modal(title, wrap, [{ label: 'Cancel', alt: true, id: 'mcancel', run: () => ctl.abort() }], () => ctl.abort());
+  jobOpen = true;
+  return { signal: ctl.signal, set(p, t) { fill.style.width = Math.round(p * 100) + '%'; txt.textContent = t; } };
+}
+
+// Tap the image to see it bigger; tap again to go back.
+const imgPreview = blob => { const i = new Image(); i.src = URL.createObjectURL(blob); i.alt = 'Your card. Tap to enlarge.'; i.className = 'zoomable'; i.onclick = () => document.querySelector('.mbox').classList.toggle('zoom'); return i; };
+const vidPreview = blob => {
+  const v = document.createElement('video');
+  v.src = URL.createObjectURL(blob); v.controls = true; v.playsInline = true; v.loop = true;
+  return v;
+};
+// Something is made: a preview, Download (always works) and Share (where this device can share files).
+function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip', kind = 'image' } = {}) {
+  const wrap = document.createElement('div'); wrap.className = 'ready';
+  if (preview) wrap.appendChild(preview);
+  const note = document.createElement('p'); note.className = 'small'; note.setAttribute('role', 'status');
+  wrap.appendChild(note);
+  const download = async () => {
+    try {
+      const one = files.length === 1;
+      const blob = one ? files[0] : await zipFiles(files);
+      const r = await saveFile(blob, one ? files[0].name : zipName);
+      note.textContent = r === 'saved' ? 'Downloaded. Find it in Downloads (on iPhone: the Files app, then Downloads).'
+        : r === 'cancelled' ? 'Download cancelled.'
+        : kind === 'video' ? 'Downloading is blocked here: use the video menu (⋮) to save it.'
+        : 'Downloading is blocked here: press and hold the image (phone) or right-click it (computer) to save it.';
+    } catch { note.textContent = 'Could not download it. Try again.'; }
+  };
+  const actions = [];
+  if (shareCapable && canShareFiles(files)) actions.push({ label: 'Share', id: 'mshare', keep: true, run: async () => {
+    const r = await shareFiles(files, shareText());
+    if (r === 'shared') note.textContent = 'Shared.';
+    else if (r === 'failed') { note.textContent = "Sharing didn't open on this device, so here's a download instead."; await download(); }
+  } });
+  actions.push({ label: files.length > 1 ? `Download all ${files.length}` : 'Download', id: 'mdownload', alt: actions.length > 0, keep: true, run: download });
+  actions.push({ label: 'Done', id: 'mdone', alt: true });
+  modal(title, wrap, actions);
+}
+
 async function shareOne(c, out) {
-  try { out('Making the image…'); const f = await cardFile(c); out(''); await doShare([f]); track('share'); }
-  catch { out('Could not make the image. Take a screenshot of the card instead.'); }
+  try {
+    out('Making the image…'); const f = await cardFile(c); out('');
+    const r = await shareFiles([f], shareText());
+    if (r === 'failed') ready('Your card is ready', [f], { preview: imgPreview(f) });
+    track('share');
+  } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
 }
 async function saveOne(c, out) {
   try {
     out('Making the image…');
     const f = await cardFile(c);
     const r = await saveFile(f, f.name);
-    if (r === 'manual') { out(''); showImage(f); }
+    if (r === 'manual') { out(''); ready('Your card is ready', [f], { preview: imgPreview(f) }); }
     else out(r === 'saved' ? 'Saved. Send it to the group.' : 'Save cancelled.');
     track('save');
   } catch { out('Could not make the image. Take a screenshot of the card instead.'); }
@@ -360,7 +424,11 @@ $('saveall').onclick = async () => {
     const files = [];
     for (let i = 0; i < CARDS.length; i++) { sstatus(`Making images: ${i + 1} of ${CARDS.length}…`); files.push(await cardFile(CARDS[i])); }
     sstatus('');
-    if (shareCapable) { await doShare(files); return; }
+    if (shareCapable) {
+      const r = await shareFiles(files, shareText());
+      if (r === 'failed') ready(`Your ${files.length} cards are ready`, files, { zipName: `chatawards-${CARDS.length}-cards.zip` });
+      return;
+    }
     sstatus('Zipping…');
     const zip = await zipFiles(files);
     const r = await saveFile(zip, `chatawards-${CARDS.length}-cards.zip`);
@@ -371,45 +439,36 @@ $('saveall').onclick = async () => {
 // Video for Reels, Shorts and Status.
 const videoOK = canVideo();
 $('video').hidden = $('pvideo').hidden = $('musicrow').hidden = !videoOK;
-if (videoOK) $('video').textContent = shareCapable ? 'Share video' : 'Save video';
+if (videoOK) $('video').textContent = 'Make video';
 let videoBusy = false;
-function showVideo(blob) {
-  const wrap = document.createElement('div');
-  const v = document.createElement('video');
-  v.src = URL.createObjectURL(blob); v.controls = true; v.playsInline = true; v.muted = true; v.style.width = '100%'; v.style.borderRadius = '12px';
-  const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '10px';
-  p.textContent = 'Use the video menu (⋮) to download it, or screen-record it.';
-  wrap.append(v, p);
-  modal('Your video', wrap);
-}
-async function makeVid(btn, out) {
+async function makeVid(out) {
   if (videoBusy || !CARDS.length) return;
   videoBusy = true;
-  const label = btn.textContent;
-  btn.disabled = true;
   // Phones only allow sound that starts from a tap, so make the audio context now, before any waiting.
   const music = $('music').checked;
   let audioContext = null;
   if (music) try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioContext = new AC(); } catch { /* silent video */ }
+  const j = job('Making your video');
   try {
     const { makeVideo } = await import('./video.js');
-    const v = await makeVideo(CARDS, { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, intro: { group: state.group || 'Our group', label: S.label, total: S.total, people: S.people.length }, onProgress: p => { btn.textContent = `Making ${Math.round(p * 100)}%`; } });
+    const v = await makeVideo(CARDS, { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, signal: j.signal,
+      intro: { group: state.group || 'Our group', label: S.label, total: S.total, people: S.people.length },
+      onProgress: p => j.set(p, p < .3 ? 'Drawing the cards…' : `Putting it together… ${Math.round(p * 100)}%`) });
     const slug = (state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group';
     const f = new File([v.blob], `chatawards-${slug}-${state.style}.${v.ext}`, { type: v.blob.type });
-    btn.textContent = label;
-    if (shareCapable && canShareFiles([f])) { await doShare([f]); out(''); }
-    else {
-      const r = await saveFile(f, f.name);
-      if (r === 'manual') { out(''); showVideo(f); }
-      else out(r === 'saved' ? 'Video saved. Post it as a Reel, Short or Status.' : 'Save cancelled.');
-    }
+    out('');
+    ready('Your video is ready', [f], { preview: vidPreview(f), kind: 'video' });
     track('video');
   } catch (e) {
-    out('Could not make a video on this device. Save the images instead.');
-  } finally { btn.textContent = label; btn.disabled = false; videoBusy = false; }
+    if (e && e.name === 'AbortError') out('Video cancelled.');
+    else { closeModal(); out('Could not make a video on this device. Save the images instead.'); }
+  } finally {
+    if (audioContext) audioContext.close().catch(() => {});
+    videoBusy = false;
+  }
 }
-$('video').onclick = () => makeVid($('video'), sstatus);
-$('pvideo').onclick = () => { pPause(true); makeVid($('pvideo'), t => { if (t) { closePlayer(); sstatus(t); } }); };
+$('video').onclick = () => makeVid(sstatus);
+$('pvideo').onclick = () => { closePlayer(); makeVid(sstatus); };
 
 $('copy').onclick = async () => {
   const t = recap(S, { group: state.group || 'Our group', blur: state.blur, host: SITE.url });

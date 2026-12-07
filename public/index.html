@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chat Awards: your group chat's awards. Everyone wins something.</title>
 <meta name="description" content="Hand out your WhatsApp group chat's awards: the Talker, the Ghost, the Night Owl, a player card for everyone. Free, no sign-up, and your chat never leaves your phone.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="theme-color" content="#ffe14d">
 <link rel="canonical" href="https://chatawards.lol/">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -106,84 +106,96 @@
 <section class="band" id="make" aria-labelledby="make-h">
   <div class="sec-head">
     <h2 id="make-h">Make your group's cards</h2>
-    <p>Takes about a minute. Your chat is read inside this page and never leaves your device.</p>
+    <p>Four steps, about a minute. Your chat is read inside this page and never leaves your device.</p>
   </div>
-  <div class="make">
-    <div class="make-side">
-      <div class="sticker picker" id="drop">
-        <label class="btn lg block" for="file">Choose your chat export</label>
-        <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip">
-        <p class="small center" id="drop-hint">or drop the .zip or .txt file anywhere on this box</p>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="flow">
+    <div class="sticker step" id="step1">
+      <div class="step-h"><span class="num">1</span><h3>Export the chat from WhatsApp</h3></div>
+      <div class="seg tabs" role="group" aria-label="Your device">
+        <button type="button" id="t-ios" aria-pressed="true">iPhone</button>
+        <button type="button" id="t-and" aria-pressed="false">Android</button>
+        <button type="button" id="t-pc" aria-pressed="false">Computer</button>
       </div>
-
-      <div class="sticker">
-        <div class="steps-head">
-          <h3>Export it from WhatsApp</h3>
-          <div class="seg" role="group" aria-label="Your phone">
-            <button type="button" id="t-ios" aria-pressed="true">iPhone</button>
-            <button type="button" id="t-and" aria-pressed="false">Android</button>
-          </div>
-        </div>
-        <ol class="steps" id="steps-ios">
-          <li><b>Open the group</b> and tap its name at the top.</li>
-          <li><b>Scroll down</b> and tap <b>Export chat</b>.</li>
-          <li>Tap <b>Without media</b>. It's faster.</li>
-          <li>Tap <b>Save to Files</b>, then come back and choose it above. It's at the top of Recents.</li>
+      <ol class="steps" id="steps-ios">
+        <li><b>Open the group</b> in WhatsApp and tap its name at the top.</li>
+        <li><b>Scroll down</b> and tap <b>Export chat</b>.</li>
+        <li>Tap <b>Without media</b>. It's faster, and photos aren't needed.</li>
+        <li>Tap <b>Save to Files</b>, then come back here for step 2. The file is at the top of <b>Recents</b>.</li>
+      </ol>
+      <ol class="steps" id="steps-and" hidden>
+        <li><b>Open the group</b> in WhatsApp, tap <b>⋮</b> at the top right, then <b>More</b>.</li>
+        <li>Tap <b>Export chat</b>, then <b>Without media</b>.</li>
+        <li>Save it to your phone (for example to <b>Files</b> or <b>Drive</b>), then come back here for step 2.</li>
+      </ol>
+      <div id="steps-pc" hidden>
+        <p>WhatsApp on a computer (WhatsApp Web and the desktop app) can't export chats. Export on your phone instead:</p>
+        <ol class="steps">
+          <li>Follow the <b>iPhone</b> or <b>Android</b> steps on your phone.</li>
+          <li>Send the file to this computer: email it to yourself, use AirDrop, or send it in WhatsApp's <b>Message yourself</b> chat.</li>
+          <li>Come back here for step 2.</li>
         </ol>
-        <ol class="steps" id="steps-and" hidden>
-          <li><b>Open the group</b>, tap <b>⋮</b>, then <b>More</b>.</li>
-          <li>Tap <b>Export chat</b>, then <b>Without media</b>.</li>
-          <li>Save it to your phone, then choose it above.</li>
-          <li>Faster next time: install Chat Awards and pick it straight from WhatsApp's share menu.</li>
-        </ol>
-        <button class="btn block" type="button" id="install" hidden>Install Chat Awards for one-tap sharing</button>
-      </div>
-
-      <div class="sticker qr" id="qrbox" hidden>
-        <div class="qr-img" id="qr" aria-hidden="true"></div>
-        <div>
-          <h3>Your chats live on your phone</h3>
-          <p class="small">Scan this to open Chat Awards there. Or export on your phone, send the file to yourself, and drop it here.</p>
+        <div class="qr" id="qrbox" hidden>
+          <div class="qr-img" id="qr" aria-hidden="true"></div>
+          <p class="small">Or scan this to do everything on your phone. Your chat stays there.</p>
         </div>
       </div>
     </div>
 
-    <div class="make-main">
-      <p class="note" id="srcnote">Showing a made-up sample: Goa Gang. Choose your export to make yours.</p>
-      <div class="viewer">
-        <div class="segs" id="segs" aria-hidden="true"></div>
-        <div class="scroller" id="scroller" tabindex="0" aria-label="Cards. Use the left and right arrow keys."></div>
-        <div class="vnav">
-          <button class="btn sm alt" type="button" id="prev" aria-label="Previous card">Back</button>
-          <span class="count" id="count">1 / 12</span>
-          <button class="btn sm" type="button" id="next" aria-label="Next card">Next</button>
-        </div>
-      </div>
-      <button class="btn block lemon-solid" type="button" id="play">Play fullscreen</button>
+    <div class="sticker step picker" id="drop">
+      <div class="step-h"><span class="num">2</span><h3>Choose the file</h3></div>
+      <label class="btn lg block" for="file" id="filebtn">Choose your chat export</label>
+      <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip">
+      <p class="small center" id="drop-hint">A .zip or .txt file. On a computer you can also drop it on this box.</p>
+      <p class="loaded" id="loaded" hidden></p>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
 
-      <div class="sticker tweak">
-        <div class="field"><span>Style</span>
-          <div class="seg style" role="group" aria-label="Card style"><button type="button" data-style="stories" aria-pressed="true">Story cards</button><button type="button" data-style="players" aria-pressed="false">Player cards</button><button type="button" data-style="poster" aria-pressed="false">Movie poster</button><button type="button" data-style="report" aria-pressed="false">Report card</button><button type="button" data-style="receipt" aria-pressed="false">Receipt</button><button type="button" data-style="label" aria-pressed="false">Nutrition label</button></div>
-        </div>
-        <label class="field" for="me">You are<select id="me"><option value="">Pick your name to get your own card</option></select></label>
+    <div class="sticker step locked" id="step3">
+      <div class="step-h"><span class="num">3</span><h3>A few quick choices</h3></div>
+      <p class="small lockmsg">Opens after you choose your file.</p>
+      <div class="tweak step-body">
+        <label class="field" for="me">Which one is you?<select id="me"><option value="">Pick your name to get your own card</option></select></label>
         <label class="field" for="gname">Group name on the cards<input id="gname" maxlength="40" autocomplete="off"></label>
         <div class="field"><span>Messages from</span>
           <div class="seg" role="group" aria-label="Date range"><button type="button" id="r-year" aria-pressed="true">2026</button><button type="button" id="r-all" aria-pressed="false">All time</button></div>
         </div>
         <label class="check"><input type="checkbox" id="blur"> Hide names, for posting outside the group</label>
-        <label class="check" id="musicrow" hidden><input type="checkbox" id="music" checked> Music in the video</label>
       </div>
+    </div>
 
-      <div class="sticker share">
-        <div class="row">
-          <button class="btn" type="button" id="share" hidden>Share this card</button>
-          <button class="btn" type="button" id="save">Save this card</button>
-          <button class="btn alt" type="button" id="saveall">Save all 12</button>
-          <button class="btn alt" type="button" id="video" hidden>Save video</button>
-          <button class="btn alt" type="button" id="copy">Copy recap text</button>
+    <div class="sticker step locked" id="step4">
+      <div class="step-h"><span class="num">4</span><h3>Your cards</h3></div>
+      <p class="small lockmsg">Ready right after step 3.</p>
+      <div class="step-body cards-step">
+        <div class="field"><span>Style</span>
+          <div class="seg style" role="group" aria-label="Card style"><button type="button" data-style="stories" aria-pressed="true">Story cards</button><button type="button" data-style="players" aria-pressed="false">Player cards</button><button type="button" data-style="poster" aria-pressed="false">Movie poster</button><button type="button" data-style="report" aria-pressed="false">Report card</button><button type="button" data-style="receipt" aria-pressed="false">Receipt</button><button type="button" data-style="label" aria-pressed="false">Nutrition label</button></div>
         </div>
-        <p class="status" id="sstatus" role="status" aria-live="polite"></p>
+        <p class="note" id="srcnote"></p>
+        <div class="viewer">
+          <div class="segs" id="segs" aria-hidden="true"></div>
+          <div class="scroller" id="scroller" tabindex="0" aria-label="Cards. Use the left and right arrow keys."></div>
+          <div class="vnav">
+            <button class="btn sm alt" type="button" id="prev" aria-label="Previous card">Back</button>
+            <span class="count" id="count">1 / 12</span>
+            <button class="btn sm" type="button" id="next" aria-label="Next card">Next</button>
+          </div>
+        </div>
+        <button class="btn block lemon-solid" type="button" id="play">Play fullscreen</button>
+        <div class="share">
+          <div class="row">
+            <button class="btn" type="button" id="share" hidden>Share this card</button>
+            <button class="btn" type="button" id="save">Save this card</button>
+            <button class="btn alt" type="button" id="saveall">Save all 12</button>
+            <button class="btn alt" type="button" id="video" hidden>Make video</button>
+            <button class="btn alt" type="button" id="copy">Copy recap text</button>
+          </div>
+          <label class="check" id="musicrow" hidden><input type="checkbox" id="music" checked> Music in the video</label>
+          <p class="status" id="sstatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="tip" id="installtip" hidden>
+          <p><b>Next time, skip the file step.</b> Add Chat Awards to your phone, then in WhatsApp tap <b>Export chat</b> and pick <b>Chat Awards</b> from the share menu.</p>
+          <button class="btn sm" type="button" id="install">Add to phone</button>
+        </div>
       </div>
     </div>
   </div>
@@ -283,7 +295,7 @@
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle">
   <h3 id="mtitle"></h3>
   <div id="mbody"></div>
-  <button type="button" class="btn" id="mclose">Done</button>
+  <div class="row mbtns" id="mbtns"></div>
 </div></div>
 
 <div id="stage" aria-hidden="true"></div>

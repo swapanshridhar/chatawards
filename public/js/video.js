@@ -178,15 +178,17 @@ async function withWebCodecs(draw, total, onP, audio) {
   enc.configure(cfg);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
-  for (let f = 0; f < total; f++) {
-    if (failed) throw failed;
-    draw(x, f);
-    const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
-    enc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
-    frame.close();
-    while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
-    if (f % 10 === 0) { onP(f / total); await tick(); }
-  }
+  try {
+    for (let f = 0; f < total; f++) {
+      if (failed) throw failed;
+      draw(x, f);
+      const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      enc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+      frame.close();
+      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 5));
+      if (f % 10 === 0) { onP(f / total); await tick(); }
+    }
+  } catch (e) { try { enc.close(); } catch { /* already closed */ } throw e; }
   await enc.flush(); enc.close();
   if (failed) throw failed;
   muxer.finalize();
@@ -194,7 +196,7 @@ async function withWebCodecs(draw, total, onP, audio) {
 }
 
 // Fallback: plays the frames in real time into MediaRecorder.
-async function withRecorder(draw, total, onP, audio, actx) {
+async function withRecorder(draw, total, onP, audio, actx, signal) {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
   const sound = !!(audio && actx && actx.createMediaStreamDestination);
   const types = sound ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
@@ -220,7 +222,7 @@ async function withRecorder(draw, total, onP, audio, actx) {
   await new Promise(done => {
     const step = () => {
       const f = Math.floor((performance.now() - t0) / 1000 * FPS);
-      if (f >= total) { done(); return; }
+      if (f >= total || (signal && signal.aborted)) { done(); return; }
       draw(x, f); onP(f / total);
       setTimeout(step, 1000 / FPS / 2);
     };
@@ -229,6 +231,7 @@ async function withRecorder(draw, total, onP, audio, actx) {
   rec.stop(); await stopped;
   stream.getTracks().forEach(t => t.stop());
   if (src) try { src.stop(); } catch { /* already ended */ }
+  if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   const mp4 = type.startsWith('video/mp4');
   return { blob: new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', codec: type, audio: sound ? 'recorded' : '' };
 }
@@ -236,12 +239,15 @@ async function withRecorder(draw, total, onP, audio, actx) {
 // music: add the generated soundtrack. seed: picks the beat's key and chords (the group name).
 // audioContext: an AudioContext made during the tap (needed by phones for the MediaRecorder fallback).
 // intro: { group, label, total, people } for the opening title screen (left out if not given).
-export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag = '', music = true, seed = '', audioContext = null, intro = null, onProgress = () => {} } = {}) {
+export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag = '', music = true, seed = '', audioContext = null, intro = null, signal = null, onProgress = () => {} } = {}) {
+  // signal: an AbortSignal. Cancelling throws an AbortError and stops the encoder.
+  const stop = () => { if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
   const one = cards.length === 1;
   const per = one ? 3.4 : 2.6;
   const slides = [];
   if (intro) slides.push({ img: await titleFrame({ ...intro, host, brand }), fg: '#ffe14d', title: true });
   for (let i = 0; i < cards.length; i++) {
+    stop();
     const cv = await cardToCanvas(cards[i], 2);
     slides.push({ img: cv, fg: cards[i].fg || '#ffffff' });
     onProgress(.3 * (i + 1) / cards.length);
@@ -251,9 +257,10 @@ export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag =
   const { draw, total } = painter(slides, per, endHold);
   let audio = null;
   if (music) try { audio = await renderMusic({ per, cards: slides.length, endHold, seed }); } catch { audio = null; }
-  const p = f => onProgress(.3 + .7 * f);
+  stop();
+  const p = f => { stop(); onProgress(.3 + .7 * f); };
   // Best: fast WebCodecs with sound. Then real-time recording with sound. Last resort: a silent video.
-  const out = await withWebCodecs(draw, total, p, audio) || await withRecorder(draw, total, p, audio, audioContext)
+  const out = await withWebCodecs(draw, total, p, audio) || await withRecorder(draw, total, p, audio, audioContext, signal)
     || (audio ? await withWebCodecs(draw, total, p, null) : null);
   if (audioContext) audioContext.close().catch(() => {});
   if (!out) throw new Error('Video is not supported in this browser.');

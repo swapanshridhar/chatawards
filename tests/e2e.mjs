@@ -36,7 +36,9 @@ await page.waitForFunction(() => document.querySelectorAll('.slide').length >= 1
 await page.waitForTimeout(1200);
 await page.screenshot({ path: OUT + 'desktop-top.png' });
 await page.screenshot({ path: OUT + 'desktop-full.png', fullPage: true });
-ok(await page.locator('#qrbox').isVisible(), 'desktop shows the phone QR hand-off');
+ok(await page.locator('#qrbox').isVisible() && await page.locator('#t-pc').getAttribute('aria-pressed') === 'true', 'desktop opens the Computer tab with the phone QR hand-off');
+ok(await page.locator('#step3').evaluate(e => e.classList.contains('locked')) && await page.locator('#me option').count() === 1, 'before an upload, steps 3 and 4 are locked and no sample names are offered');
+await page.click('#t-ios'); ok(await page.locator('#steps-ios').isVisible() && await page.locator('#steps-pc').isHidden(), 'export tabs switch');
 
 await page.click('#hero-sample');
 await page.waitForSelector('#player:not([hidden])');
@@ -44,6 +46,7 @@ await page.waitForTimeout(900);
 await page.screenshot({ path: OUT + 'player-desktop.png' });
 await page.keyboard.press('Escape');
 ok(await page.locator('#player').isHidden(), 'player opens from the hero and closes with Escape');
+ok(await page.locator('#me option').count() === 1, 'watching the sample adds no names to "Which one is you?"');
 
 await page.setInputFiles('#file', zipPath);
 await page.waitForSelector('#loader:not([hidden])');
@@ -55,6 +58,11 @@ await page.waitForTimeout(6600);
 ok(await page.locator('#psegs i.done').count() >= 1, 'player auto-advances');
 await page.screenshot({ path: OUT + 'player-yours.png' });
 await page.keyboard.press('Escape');
+await page.waitForTimeout(700);
+ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked'))) && await page.locator('#me option').count() === 8 && (await page.locator('#loaded').innerText()).includes('Hostel 4B'),
+  'after the upload, steps 3 and 4 open with the chat\'s own 7 names');
+ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'closing the first preview lands on step 3');
+await page.screenshot({ path: OUT + 'desktop-steps.png', fullPage: true });
 
 const [one] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
 const onePath = OUT + one.suggestedFilename(); await one.saveAs(onePath);
@@ -97,8 +105,17 @@ await page.keyboard.press('Escape');
 
 // Video
 await page.click('[data-style="players"]');
-ok(await page.locator('#video').isVisible(), 'Save video button shows');
-const [vid] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click('#video')]);
+ok(await page.locator('#video').isVisible(), 'Make video button shows');
+await page.click('#video');
+ok(await page.locator('#mcancel').isVisible() && await page.locator('.jbar').isVisible(), 'video progress shows centre stage with Cancel');
+await page.click('#mcancel');
+await page.waitForFunction(() => document.getElementById('sstatus').textContent === 'Video cancelled.', null, { timeout: 30000 });
+ok(await page.locator('#modal').isHidden(), 'Cancel stops the video and closes the dialog');
+await page.click('#video');
+await page.waitForSelector('#mdownload', { timeout: 120000 });
+ok(await page.locator('#modal video').count() === 1, 'finished video shows a preview with Download');
+await page.screenshot({ path: OUT + 'video-ready.png' });
+const [vid] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#mdownload')]);
 const vidPath = OUT + vid.suggestedFilename(); await vid.saveAs(vidPath);
 const vbytes = await readFile(vidPath);
 ok(/\.(mp4|webm)$/.test(vid.suggestedFilename()) && vbytes.length > 50000, `video saved: ${vid.suggestedFilename()}, ${Math.round(vbytes.length / 1024)} KB`);
@@ -111,6 +128,7 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   const peak = parseFloat((vol.match(/max_volume: (-?[\d.]+) dB/) || [])[1]);
   ok(peak > -12 && peak < 0, `music is audible and not clipping (peak ${peak} dB)`);
 } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the video: ' + e.message); else console.log('  (ffprobe not installed, skipped playback check)'); }
+await page.click('#mdone');
 console.log('- after video');
 await page.click('[data-style="stories"]');
 await page.selectOption('#me', '');
