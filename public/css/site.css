@@ -417,6 +417,8 @@ p{margin:0}
 .by{display:grid;gap:6px}
 .by p:first-child{font-weight:700}
 .social{display:flex;flex-wrap:wrap;gap:14px}
+.byline .me{display:inline-flex;flex-wrap:wrap;gap:4px 16px;margin-left:14px}
+.follow{margin-top:10px}
 .pc-quote{font:800 15px/1.25 Figtree,system-ui,sans-serif;margin-top:6px}
 .c-likely{display:grid;gap:12px}
 .c-likely div{display:flex;gap:12px;align-items:center}

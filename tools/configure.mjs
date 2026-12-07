@@ -25,14 +25,18 @@ const oldHost = new URL(cfg.url).host, newHost = new URL(url).host;
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NAMES = { instagram: 'Instagram', linkedin: 'LinkedIn', x: 'X' };
-const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="me noopener">${esc(text)}</a>`;
-const social = [
-  '<nav class="social" aria-label="Links">',
+const link = (href, text, rel = 'me noopener') => `<a href="${esc(href)}" target="_blank" rel="${rel}">${esc(text)}</a>`;
+// The author's own links sit right after the name, so it is clear they are his.
+// GitHub is the project's repository rather than a profile, so it is not rel="me".
+const mine = [
   ...Object.entries(authorLinks).filter(([, v]) => v).map(([k, v]) => link(v, NAMES[k] || k)),
-  github ? link(github, 'GitHub') : '<!-- TODO: GitHub link. Set it with: npm run configure -- --github https://github.com/you/chatawards -->',
-  brandInstagram ? link(`https://www.instagram.com/${brandInstagram}`, `Tag us @${brandInstagram}`) : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->',
-  '</nav>',
-].join('');
+  ...(github ? [link(github, 'GitHub', 'noopener')] : []),
+];
+const social = mine.length ? `<span class="me">${mine.join('')}</span>` : '';
+// The site's own Instagram: a clear call to follow, plus the ask for people posting their cards.
+const brand = brandInstagram
+  ? `<p class="follow"><a class="btn sm" href="https://www.instagram.com/${esc(brandInstagram)}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a></p><p class="small">Posting your cards? Tag @${esc(brandInstagram)}.</p>`
+  : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
 const byline = author ? `Made with ❤️ by <b>${esc(author)}</b>` : 'Made with ❤️';
 
 const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
@@ -40,6 +44,7 @@ for (const f of files) {
   let s = await readFile(root + f, 'utf8');
   s = s.split(cfg.url).join(url).split(cfg.contact).join(contact).split(`host: '${oldHost}'`).join(`host: '${newHost}'`);
   s = s.replace(/<!-- social:start -->[\s\S]*?<!-- social:end -->/g, `<!-- social:start -->${social}<!-- social:end -->`);
+  s = s.replace(/<!-- brand:start -->[\s\S]*?<!-- brand:end -->/g, `<!-- brand:start -->${brand}<!-- brand:end -->`);
   s = s.replace(/Made with ❤️(?: by <b>[^<]*<\/b>)?/g, byline);
   s = s.replace(/instagram: '[^']*'/, `instagram: '${brandInstagram}'`);
   if (display) s = s.replace(/display: '[^']*'/, `display: '${display}'`);
