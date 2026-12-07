@@ -8,8 +8,9 @@ const W = 720, H = 1280, FPS = 30, T = .45;
 // the bottom and the lower right of a vertical video. Every screen is scaled into the area they
 // leave clear, and the margins are filled with that screen's own colour, so it still reads as one
 // full-screen card with nothing important under the app's buttons.
-const SAFE_TOP = .11, SAFE_BOTTOM = .2;
-const SH = H * (1 - SAFE_TOP - SAFE_BOTTOM), K = SH / H, SY = H * SAFE_TOP + SH / 2;
+const SAFE_TOP = .07, SAFE_BOTTOM = .17, BLEED = .08;
+const KC = 1 - SAFE_TOP - SAFE_BOTTOM, KB = KC / (1 - BLEED);  // clear screens; cards with footer bleed
+const SYC = H * SAFE_TOP + KC * H / 2, SYB = H * SAFE_TOP + KB * H / 2;
 const ease = t => 1 - Math.pow(1 - t, 3);
 const tick = () => new Promise(r => setTimeout(r, 0));
 const rr = (x, a, b, w, h, r) => x.roundRect ? x.roundRect(a, b, w, h, r) : x.rect(a, b, w, h);
@@ -124,7 +125,8 @@ function painter(slides, per, endHold) {
     const zoom = 1 + .03 * Math.min(1, u / per);
     const put = (o, dx, s) => {
       x.save(); x.translate(dx, 0); x.fillStyle = o.bg; x.fillRect(0, 0, W, H);
-      x.translate(W / 2, SY); x.scale(K * s, K * s); x.drawImage(o.img, -W / 2, -H / 2, W, H); x.restore();
+      const card = !o.title && o !== slides.end, k = card ? KB : KC;
+      x.translate(W / 2, card ? SYB : SYC); x.scale(k * s, k * s); x.drawImage(o.img, -W / 2, -H / 2, W, H); x.restore();
     };
     x.fillStyle = '#16130d'; x.fillRect(0, 0, W, H);
     // The first frame must already show the first screen in full: WhatsApp, iPhone Photos and
@@ -134,17 +136,6 @@ function painter(slides, per, endHold) {
       put(prev, -W * e, 1.03 - .06 * e);
       put(sl, W * (1 - e), .96 + .04 * e);
     } else put(sl, 0, zoom);
-    const o = slides[0].title ? 1 : 0, m = n - o; // the title screen gets no progress bar
-    if (i < n && i >= o) { // story progress bars
-      const gap = 6, bw = (W - 48 - gap * (m - 1)) / m, k = i - o;
-      for (let j = 0; j < m; j++) {
-        x.fillStyle = slides[i].fg; x.globalAlpha = .3;
-        x.beginPath(); rr(x, 24 + j * (bw + gap), 16, bw, 5, 3); x.fill();
-        const fill = j < k ? 1 : j > k ? 0 : Math.min(1, u / per);
-        if (fill) { x.globalAlpha = .95; x.beginPath(); rr(x, 24 + j * (bw + gap), 16, bw * fill, 5, 3); x.fill(); }
-      }
-      x.globalAlpha = 1;
-    }
   };
   return { draw, total };
 }
