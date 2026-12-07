@@ -1,7 +1,7 @@
 # Chat Awards
 
-> Turn a WhatsApp group chat export into roast-ready award cards, player cards,
-> a poster and a video — entirely in the visitor's browser, with nothing uploaded.
+> Turn a WhatsApp group chat export into award cards, player cards, a poster
+> and a video. It all runs in the visitor's browser, and nothing is uploaded.
 
 Chat Awards is a free static website at https://chatawards.lol. A person exports
 a group chat from WhatsApp, drops the file in, and gets a set of shareable cards
@@ -12,13 +12,13 @@ Source code (open source, MIT licence): https://github.com/swapanshridhar/chataw
 Built by Swapan Shridhar (https://www.linkedin.com/in/shridharswapan,
 https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 
-## Privacy, which is the point of the project
+## Privacy
 
 - There is no backend, no database, no account and no AI model.
 - The chat file is parsed in the browser. It is never uploaded, and no part of it
   is sent anywhere.
-- This is enforced, not just promised: the Content-Security-Policy is
-  `connect-src 'self'`, so the page cannot open a connection to any other address.
+- The Content-Security-Policy is `connect-src 'self'`, so the browser blocks
+  the page from opening a connection to any other address.
 - The whole site works offline after the first visit.
 
 ## What it produces
@@ -46,8 +46,9 @@ On iPhone: open the group, tap its name, scroll down, tap Export chat, choose
 Without media, then Save to Files.
 On Android: open the group, tap the three dots, tap More, tap Export chat, then
 Without media, and save it to the phone.
-WhatsApp Web and the WhatsApp desktop app cannot export chats; it has to be done
-on the phone.
+On a Mac: recent versions of the WhatsApp app have Export chat when you click the
+group's name. WhatsApp Web and the Windows app may not have it, so export on the
+phone instead.
 
 ## Technical notes
 
@@ -64,8 +65,8 @@ on the phone.
 
 ## Pages
 
-- https://chatawards.lol/ — the site itself
-- https://chatawards.lol/privacy.html — privacy policy
-- https://chatawards.lol/terms.html — terms
+- The site: https://chatawards.lol/
+- Privacy policy: https://chatawards.lol/privacy.html
+- Terms: https://chatawards.lol/terms.html
 
 Chat Awards is not affiliated with WhatsApp or Meta.
