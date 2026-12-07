@@ -112,7 +112,7 @@
     <p>Four steps, about a minute. Your chat is read inside this page and never leaves your device.</p>
   </div>
   <div class="flow">
-    <div class="sticker step" id="step1">
+    <div class="sticker step current" id="step1">
       <div class="step-h"><span class="num">1</span><h3>Export the chat from WhatsApp</h3></div>
       <div class="seg tabs" role="group" aria-label="Your device">
         <button type="button" id="t-ios" aria-pressed="true">iPhone</button>
@@ -142,9 +142,10 @@
           <p class="small">Or scan this to do everything on your phone. Your chat stays there.</p>
         </div>
       </div>
+      <button class="btn block step-next" type="button" id="step1done">Done, I have my chat file</button>
     </div>
 
-    <div class="sticker step picker current" id="drop">
+    <div class="sticker step picker" id="drop">
       <div class="step-h"><span class="num">2</span><h3>Choose the file</h3></div>
       <label class="btn lg block" for="file" id="filebtn">Choose your chat export</label>
       <input type="file" id="file" accept=".zip,.txt,text/plain,application/zip">

@@ -431,6 +431,12 @@ function afterStep3(action) {
     { label: 'Go to step 3', alt: true, run: () => { $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); $('me').focus({ preventScroll: true }); } },
   ]);
 }
+// Step 1 happens in WhatsApp, outside the site: "Done" ticks it and lights up step 2. Choosing a
+// file at any point ticks both anyway, so people who already have the file are never held up.
+$('step1done').onclick = () => {
+  $('step1').classList.remove('current'); $('step1').classList.add('done'); $('drop').classList.add('current');
+  $('drop').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+};
 $('step3done').onclick = () => { finishStep3(); $('step4').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); };
 $('share').onclick = () => afterStep3(() => shareOne(CARDS[cur], sstatus));
 $('save').onclick = () => afterStep3(() => saveOne(CARDS[cur], sstatus));

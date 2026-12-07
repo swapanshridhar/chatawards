@@ -39,6 +39,11 @@ await page.screenshot({ path: OUT + 'desktop-full.png', fullPage: true });
 ok(await page.locator('#qrbox').isVisible() && await page.locator('#t-pc').getAttribute('aria-pressed') === 'true', 'desktop opens the Computer tab with the phone QR hand-off');
 ok(await page.locator('#step3').evaluate(e => e.classList.contains('locked')) && await page.locator('#me option').count() === 1, 'before an upload, steps 3 and 4 are locked and no sample names are offered');
 await page.click('#t-ios'); ok(await page.locator('#steps-ios').isVisible() && await page.locator('#steps-pc').isHidden(), 'export tabs switch');
+// Guided steps start at step 1 (exporting happens in WhatsApp); "Done" ticks it and lights up step 2.
+const c0 = (id, c) => page.locator('#' + id).evaluate((e, c) => e.classList.contains(c), c);
+ok(await c0('step1', 'current') && !(await c0('drop', 'current')), 'on arrival, step 1 is the step to do now');
+await page.click('#step1done'); await page.waitForTimeout(300);
+ok(await c0('step1', 'done') && await c0('drop', 'current'), '"Done, I have my chat file" ticks step 1 and lights up step 2');
 
 await page.click('#hero-sample');
 await page.waitForSelector('#player:not([hidden])');
