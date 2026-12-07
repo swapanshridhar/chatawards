@@ -65,7 +65,7 @@ test('every sample group builds a full set of cards', () => {
     assert.ok(S.total > 500, g.group);
     const cards = buildCards(S, { group: g.group, host: 'example.com' });
     assert.ok(cards.length >= 11, g.group + ' ' + cards.length);
-    assert.ok(recap(S, { group: g.group }).includes('Talker'));
+    assert.ok(recap(S, { group: g.group }).includes('The Heartbeat'));
   }
 });
 
