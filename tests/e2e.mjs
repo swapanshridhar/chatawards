@@ -98,6 +98,14 @@ ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked')))
 ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'the upload lands on step 3, the choices');
 ok(await page.locator('.slide').count() >= 11 && await page.locator('#save').isVisible() && await page.locator('#play').isVisible(),
   'the cards and their actions are on the page without opening anything');
+// Back and Next are arrows halfway down the card's sides; Back is hidden on the first card.
+{
+  const card = await page.locator('.slide .slot').first().boundingBox();
+  const prev = await page.locator('#prev').boundingBox(), next = await page.locator('#next').boundingBox();
+  const mid = card.y + card.height / 2;
+  ok(Math.abs(next.y + next.height / 2 - mid) < 4 && next.x > card.x + card.width - 30 && prev.x + prev.width < card.x + 30 && await page.locator('#prev').evaluate(e => getComputedStyle(e).opacity === '0'),
+    'Back and Next sit halfway down either side of the card, and Back is hidden on the first card');
+}
 // Fullscreen is one tap away, and still plays as stories.
 await page.click('#play');
 await page.waitForSelector('#player:not([hidden])');

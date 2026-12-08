@@ -87,7 +87,7 @@ function fillMe() {
   if (state.me && !names.includes(state.me)) state.me = '';
   sel.value = state.me;
 }
-function fit() { sc.style.setProperty('--k', Math.min(1, (sc.clientWidth - 6) / 360).toFixed(4)); }
+function fit() { sc.parentElement.style.setProperty('--k', Math.min(1, (sc.clientWidth - 6) / 360).toFixed(4)); }
 function mark() {
   [...$('segs').children].forEach((el, i) => el.classList.toggle('on', i <= cur));
   $('count').textContent = `${cur + 1} / ${CARDS.length}`;

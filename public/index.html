@@ -185,12 +185,12 @@
         <p class="note" id="srcnote"></p>
         <div class="viewer">
           <div class="segs" id="segs" aria-hidden="true"></div>
-          <div class="scroller" id="scroller" tabindex="0" aria-label="Cards. Use the left and right arrow keys."></div>
-          <div class="vnav">
-            <button class="btn sm alt" type="button" id="prev" aria-label="Previous card">Back</button>
-            <span class="count" id="count">1 / 12</span>
-            <button class="btn sm" type="button" id="next" aria-label="Next card">Next</button>
+          <div class="stage">
+            <div class="scroller" id="scroller" tabindex="0" aria-label="Cards. Use the left and right arrow keys."></div>
+            <button class="arrow prev" type="button" id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="arrow next" type="button" id="next" aria-label="Next card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
+          <div class="vnav"><span class="count" id="count">1 / 12</span></div>
         </div>
         <div class="mainact" id="mainact">
           <button class="btn block lg lemon-solid" type="button" id="video" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Make the video</button>
