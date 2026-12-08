@@ -26,7 +26,7 @@
 
 <p align="center"><sub>Every screen and card here shows a made-up group. Example groups and names change with the visitor's region: India, the US, Europe, Latin America, the Middle East, Africa and the rest of Asia.</sub></p>
 
-Drop in a WhatsApp chat export and get roast-ready cards: story cards (the Heartbeat, the Legend, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
+Export a group chat from WhatsApp on a phone or a laptop (Windows and Mac), drop the file in, and get roast-ready cards: story cards (the Heartbeat, the Legend, peak hour, reply speed, "most likely to" and more), a trading-style player card for every member, your own card, and the whole year as a movie poster, report card, receipt or nutrition label. Any set saves as a vertical MP4 for Reels, Shorts and Status.
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
