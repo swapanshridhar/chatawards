@@ -192,16 +192,20 @@
             <button class="btn sm" type="button" id="next" aria-label="Next card">Next</button>
           </div>
         </div>
-        <button class="btn block lemon-solid" type="button" id="play">Play fullscreen</button>
+        <div class="mainact" id="mainact">
+          <button class="btn block lg lemon-solid" type="button" id="video" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Make the video</button>
+          <p class="small" id="videohint" hidden></p>
+          <label class="check" id="musicrow" hidden><input type="checkbox" id="music" checked> Music in the video</label>
+        </div>
         <div class="share">
+          <p class="or" id="orpics" hidden>Or keep the cards as pictures</p>
           <div class="row">
-            <button class="btn" type="button" id="share" hidden>Share this card</button>
-            <button class="btn" type="button" id="save">Save this card</button>
+            <button class="btn alt" type="button" id="share" hidden>Share this card</button>
+            <button class="btn alt" type="button" id="save">Save this card</button>
             <button class="btn alt" type="button" id="saveall">Save all 12</button>
-            <button class="btn alt" type="button" id="video" hidden>Make video</button>
+            <button class="btn alt" type="button" id="play">Play fullscreen</button>
             <button class="btn alt" type="button" id="copy">Copy recap text</button>
           </div>
-          <label class="check" id="musicrow" hidden><input type="checkbox" id="music" checked> Music in the video</label>
           <p class="status" id="sstatus" role="status" aria-live="polite"></p>
         </div>
         <div class="tip" id="installtip" hidden>

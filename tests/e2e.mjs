@@ -161,11 +161,19 @@ await page.keyboard.press('Escape');
 // Only story and player cards make a video; the one-card styles are a picture to save, and say so.
 for (const st of ['poster', 'report', 'receipt', 'label']) {
   await page.click(`[data-style="${st}"]`); await page.waitForTimeout(200);
+  ok(await page.locator('#save').evaluate(e => e.classList.contains('primary')) && await page.locator('#orpics').isHidden(), `"${st}" makes the picture the big button (no video to make)`);
   ok(await page.locator('#video').isHidden() && await page.locator('#musicrow').isHidden() && await page.locator('#save').isVisible() && await page.locator('#stylenote .get').count() === 2 && /1 picture\s+of the whole chat\s+No video\s+Story or Player cards make one/.test(await page.locator('#stylenote').innerText()),
     `"${st}" offers Save, no video, and points to the styles that make one`);
 }
 await page.click('[data-style="stories"]'); await page.waitForTimeout(200);
 ok(await page.locator('#video').isVisible() && /^\d+ pictures\s+to save or share\s+25-sec video\s+the best 7 cards$/.test(await page.locator('#stylenote').innerText()), 'story cards show what you get: ' + (await page.locator('#stylenote').innerText()).replace(/\s+/g, ' '));
+// With story or player cards, the video is the one big button, with a hint saying what it's for.
+{
+  const big = await page.locator('#video').evaluate(e => e.offsetWidth);
+  const others = await page.locator('.share .btn:visible').evaluateAll(bs => Math.max(...bs.map(b => b.offsetWidth)));
+  ok(big > others && /^A 25-second video, sized for WhatsApp Status, Reels and Stories\.$/.test(await page.locator('#videohint').innerText()) && await page.locator('#orpics').isVisible() && !(await page.locator('#save').evaluate(e => e.classList.contains('primary'))),
+    'story cards: Make the video is the biggest button, with what it is for, and pictures come after "Or keep the cards as pictures"');
+}
 // Video
 await page.click('[data-style="players"]');
 ok(/^7 pictures\s+one for each member\s+25-sec video\s+all 7 cards$/.test(await page.locator('#stylenote').innerText()), 'player cards show what you get: ' + (await page.locator('#stylenote').innerText()).replace(/\s+/g, ' '));
@@ -177,7 +185,7 @@ await page.waitForFunction(() => document.getElementById('sstatus').textContent 
 ok(await page.locator('#modal').isHidden(), 'Cancel stops the video and closes the dialog');
 await page.click('#video');
 await page.waitForSelector('#mdownload', { timeout: 120000 });
-ok(await page.locator('#modal video').count() === 1, 'finished video shows a preview with Download');
+ok(await page.locator('#modal video').count() === 1 && /WhatsApp Status/.test(await page.locator('#modal .next-step').innerText()), 'finished video shows a preview, says where to post it, and offers Download');
 await page.screenshot({ path: OUT + 'video-ready.png' });
 const [vid] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#mdownload')]);
 const vidPath = OUT + vid.suggestedFilename(); await vid.saveAs(vidPath);

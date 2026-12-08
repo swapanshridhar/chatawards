@@ -58,7 +58,12 @@ function render(keepIndex) {
   $('save').textContent = CARDS.length < 2 ? 'Save image' : 'Save this card';
   // Story and player cards make a video of up to 7 cards; the one-card styles are a picture to save.
   const one = CARDS.length < 2;
-  $('video').hidden = $('pvideo').hidden = $('musicrow').hidden = one || !videoOK;
+  const vidOn = !one && videoOK;
+  $('video').hidden = $('pvideo').hidden = $('musicrow').hidden = $('videohint').hidden = $('orpics').hidden = !vidOn;
+  // The next step is always the biggest button: the video, or for a one-card style the picture itself.
+  const pic = shareCapable ? $('share') : $('save');
+  $('share').classList.toggle('primary', !vidOn && pic === $('share'));
+  $('save').classList.toggle('primary', !vidOn && pic === $('save'));
   const n = Math.min(CARDS.length, VIDEO_CARDS), secs = Math.round((n + 1) * 2.9 + 1.8);
   const get = (icon, big, small, off) => `<div class="get${off ? ' off' : ''}">${icon}<b>${big}</b><span>${small}</span></div>`;
   const pics = one ? get(ICON.pic, '1 picture', 'of the whole chat')
@@ -66,6 +71,7 @@ function render(keepIndex) {
   const video = !videoOK ? '' : one ? get(ICON.video, 'No video', 'Story or Player cards make one', true)
     : get(ICON.video, `${secs}-sec video`, CARDS.length > n ? `the best ${n} cards` : `all ${n} cards`);
   $('stylenote').innerHTML = pics + video;
+  $('videohint').textContent = `A ${secs}-second video, sized for WhatsApp Status, Reels and Stories.`;
   fit();
   go(keepIndex ? Math.min(cur, CARDS.length - 1) : 0, false);
 }
@@ -442,6 +448,11 @@ const vidPreview = blob => {
 function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip', kind = 'image' } = {}) {
   const wrap = document.createElement('div'); wrap.className = 'ready';
   if (preview) wrap.appendChild(preview);
+  if (kind === 'video') { // say where it goes, so the next tap is obvious
+    const g = document.createElement('p'); g.className = 'next-step';
+    g.textContent = shareCapable ? 'Tap Share and post it to your WhatsApp Status, send it to the group, or post it as a Reel.' : 'Download it, then post it to your WhatsApp Status, send it to the group, or post it as a Reel.';
+    wrap.appendChild(g);
+  }
   const note = document.createElement('p'); note.className = 'small'; note.setAttribute('role', 'status');
   wrap.appendChild(note);
   if (SITE.instagram) { // posting it is the moment to ask for a tag
@@ -539,7 +550,6 @@ async function saveAll() {
   } catch { sstatus('Could not make the images. Try one card at a time.'); }
 };
 // Video for Reels, Shorts and Status.
-if (videoOK) $('video').textContent = 'Make video';
 let videoBusy = false;
 async function makeVid(out) {
   if (videoBusy || !CARDS.length) return;
