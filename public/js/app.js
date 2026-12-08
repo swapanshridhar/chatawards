@@ -7,11 +7,17 @@ import { region } from './region.js';
 const GROUPS = groupsFor(region); // sample groups with names from the visitor's region
 import { chatFromZip, cardToBlob, zipFiles, canShareFiles, shareFiles, saveFile, loadScript } from './exporter.js';
 import { canVideo } from './video.js';
+import { VIDEO_CARDS } from './highlights.js';
 
 const $ = id => document.getElementById(id);
 const YEAR = new Date().getFullYear();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const videoOK = canVideo();
+const ICON = {
+  pic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>',
+  video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
+};
 // Anonymous usage counts (see functions/api/count.js): only the event name is sent, to this site,
 // never anything about the chat or its people. Sample chats are not counted, and saving or sharing
 // counts once per chat however many cards are saved.
@@ -50,6 +56,16 @@ function render(keepIndex) {
   $('saveall').hidden = CARDS.length < 2;
   $('share').textContent = CARDS.length < 2 ? 'Share image' : 'Share this card';
   $('save').textContent = CARDS.length < 2 ? 'Save image' : 'Save this card';
+  // Story and player cards make a video of up to 7 cards; the one-card styles are a picture to save.
+  const one = CARDS.length < 2;
+  $('video').hidden = $('pvideo').hidden = $('musicrow').hidden = one || !videoOK;
+  const n = Math.min(CARDS.length, VIDEO_CARDS), secs = Math.round((n + 1) * 2.9 + 1.8);
+  const get = (icon, big, small, off) => `<div class="get${off ? ' off' : ''}">${icon}<b>${big}</b><span>${small}</span></div>`;
+  const pics = one ? get(ICON.pic, '1 picture', 'of the whole chat')
+    : get(ICON.pic, `${CARDS.length} pictures`, state.style === 'players' ? 'one for each member' : 'to save or share');
+  const video = !videoOK ? '' : one ? get(ICON.video, 'No video', 'Story or Player cards make one', true)
+    : get(ICON.video, `${secs}-sec video`, CARDS.length > n ? `the best ${n} cards` : `all ${n} cards`);
+  $('stylenote').innerHTML = pics + video;
   fit();
   go(keepIndex ? Math.min(cur, CARDS.length - 1) : 0, false);
 }
@@ -523,8 +539,6 @@ async function saveAll() {
   } catch { sstatus('Could not make the images. Try one card at a time.'); }
 };
 // Video for Reels, Shorts and Status.
-const videoOK = canVideo();
-$('video').hidden = $('pvideo').hidden = $('musicrow').hidden = !videoOK;
 if (videoOK) $('video').textContent = 'Make video';
 let videoBusy = false;
 async function makeVid(out) {

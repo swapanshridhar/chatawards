@@ -158,8 +158,17 @@ ok(+early.replace(/,/g, '') < +late.replace(/,/g, '') && late === await page.loc
 await page.screenshot({ path: OUT + 'player-countup.png' });
 await page.keyboard.press('Escape');
 
+// Only story and player cards make a video; the one-card styles are a picture to save, and say so.
+for (const st of ['poster', 'report', 'receipt', 'label']) {
+  await page.click(`[data-style="${st}"]`); await page.waitForTimeout(200);
+  ok(await page.locator('#video').isHidden() && await page.locator('#musicrow').isHidden() && await page.locator('#save').isVisible() && await page.locator('#stylenote .get').count() === 2 && /1 picture\s+of the whole chat\s+No video\s+Story or Player cards make one/.test(await page.locator('#stylenote').innerText()),
+    `"${st}" offers Save, no video, and points to the styles that make one`);
+}
+await page.click('[data-style="stories"]'); await page.waitForTimeout(200);
+ok(await page.locator('#video').isVisible() && /^\d+ pictures\s+to save or share\s+25-sec video\s+the best 7 cards$/.test(await page.locator('#stylenote').innerText()), 'story cards show what you get: ' + (await page.locator('#stylenote').innerText()).replace(/\s+/g, ' '));
 // Video
 await page.click('[data-style="players"]');
+ok(/^7 pictures\s+one for each member\s+25-sec video\s+all 7 cards$/.test(await page.locator('#stylenote').innerText()), 'player cards show what you get: ' + (await page.locator('#stylenote').innerText()).replace(/\s+/g, ' '));
 ok(await page.locator('#video').isVisible(), 'Make video button shows');
 await page.click('#video');
 ok(await page.locator('#mcancel').isVisible() && await page.locator('.jbar').isVisible(), 'video progress shows centre stage with Cancel');
