@@ -1,6 +1,6 @@
 // Chat Awards service worker: offline support and the Android share target.
 // Bump VERSION on every deploy that changes files (npm run release does it for you).
-const VERSION = 'chatawards-202612080339';
+const VERSION = 'chatawards-202612080405';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', '404.html', 'manifest.webmanifest',
   'css/site.css',
@@ -58,8 +58,10 @@ self.addEventListener('fetch', e => {
   // Code (CSS, JS, JSON): fresh from the network when online, so it always matches the page
   // it was deployed with; the cached copy is only for offline. Cache-first here used to serve
   // returning visitors new HTML with yesterday's stylesheet for one visit after each deploy.
+  // cache: 'no-cache' asks the server every time, so a browser copy kept under an old caching
+  // header can't pair a new page with old code either.
   if (/\.(css|js|mjs|json|webmanifest)$/.test(url.pathname)) {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req)));
