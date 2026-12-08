@@ -31,6 +31,11 @@ const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('conso
 // Desktop
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const page = await ctx.newPage(); watch(page);
+// The anonymous usage counter: every request the page sends to /api/count, by its body.
+const counts = [];
+page.on('request', r => { if (new URL(r.url()).pathname === '/api/count') counts.push(r.postData()); });
+const offSite = [];
+page.on('request', r => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) offSite.push(r.url()); });
 await page.goto(base);
 await page.waitForFunction(() => document.querySelectorAll('.slide').length >= 11);
 await page.waitForTimeout(1200);
@@ -52,6 +57,7 @@ await page.screenshot({ path: OUT + 'player-desktop.png' });
 await page.keyboard.press('Escape');
 ok(await page.locator('#player').isHidden(), 'player opens from the hero and closes with Escape');
 ok(await page.locator('#me option').count() === 1, 'watching the sample adds no names to "Which one is you?"');
+ok(counts.length === 0, 'the sample chat is never counted');
 
 await page.setInputFiles('#file', zipPath);
 await page.waitForSelector('#loader:not([hidden])');
@@ -61,6 +67,8 @@ await page.waitForFunction(() => !document.getElementById('step3').classList.con
 await page.waitForTimeout(900);
 ok((await page.inputValue('#gname')) === 'Hostel 4B', 'big zip read via its directory; group name taken from the file name');
 ok(await page.locator('#player').isHidden(), 'after the upload no fullscreen player covers the choices');
+await page.waitForTimeout(300);
+ok(counts.join() === 'open', `opening a real chat sends one anonymous count, just the word "open" (${counts.join()})`);
 ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked'))) && await page.locator('#me option').count() === 8 && (await page.locator('#loaded').innerText()).includes('Hostel 4B'),
   'after the upload, steps 3 and 4 open with the chat\'s own 7 names');
 ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'the upload lands on step 3, the choices');
@@ -143,6 +151,8 @@ const vidPath = OUT + vid.suggestedFilename(); await vid.saveAs(vidPath);
 const vbytes = await readFile(vidPath);
 ok(/\.(mp4|webm)$/.test(vid.suggestedFilename()) && vbytes.length > 50000, `video saved: ${vid.suggestedFilename()}, ${Math.round(vbytes.length / 1024)} KB`);
 if (vid.suggestedFilename().endsWith('.mp4')) ok(vbytes.subarray(4, 8).toString() === 'ftyp', 'video is a real MP4 file');
+ok(counts.join() === 'open,cards,video', `saving cards counts once per chat and a finished video once; a cancelled one is not counted (${counts.join()})`);
+ok(offSite.length === 0, 'the page made no request to any other address' + (offSite.length ? ': ' + offSite.slice(0, 3).join(' ') : ''));
 try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
   const info = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', vidPath], { encoding: 'utf8' });
   ok(/width=720\|height=1280/.test(info) && /duration=\d/.test(info), 'video plays: ' + info.replace(/\n/g, ' ').trim());

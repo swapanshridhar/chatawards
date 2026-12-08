@@ -24,6 +24,8 @@ export async function serve(port = Number(process.env.PORT) || 8080) {
   const rules = await headerRules();
   const server = http.createServer(async (req, res) => {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // The usage counter (functions/api/count.js) runs on Cloudflare only: locally it just answers.
+    if (path === '/api/count') { req.resume(); res.writeHead(204, { 'Cache-Control': 'no-store' }).end(); return; }
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(ROOT, path));
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }

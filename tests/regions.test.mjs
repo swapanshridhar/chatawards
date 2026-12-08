@@ -155,8 +155,8 @@ test('link preview: the edge script swaps in the region image, and leaves everyt
   assert.equal(same, html, 'only the two image addresses change');
 });
 
-test('link preview: the edge script only runs for the home page', async () => {
+test('link preview: edge scripts only run for the home page and the usage counter', async () => {
   const { readFile } = await import('node:fs/promises');
   const routes = JSON.parse(await readFile(new URL('../public/_routes.json', import.meta.url), 'utf8'));
-  assert.deepEqual(routes.include, ['/', '/index.html']);
+  assert.deepEqual(routes.include, ['/', '/index.html', '/api/*']);
 });

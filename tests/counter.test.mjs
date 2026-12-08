@@ -1,0 +1,108 @@
+// The anonymous usage counter: only three event words count, nothing else is stored,
+// and it never breaks a request (no database bound, bad input, database errors).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { onRequest as count, countOf, EVENTS, resetSchema } from '../functions/api/count.js';
+import { onRequest as stats } from '../functions/api/stats.js';
+
+// A tiny in-memory stand-in for Cloudflare D1, enough for the counter's SQL.
+function fakeD1({ fail = false } = {}) {
+  const rows = new Map(); const sql = [];
+  const db = {
+    rows, sql,
+    prepare(q) {
+      sql.push(q);
+      let args = [];
+      const st = {
+        bind(...a) { args = a; return st; },
+        async run() {
+          if (fail) throw new Error('db down');
+          if (q.startsWith('INSERT')) { const k = args.join('|'); rows.set(k, (rows.get(k) || 0) + 1); }
+          return {};
+        },
+        async all() {
+          const list = [...rows].map(([k, n]) => { const [day, event, country] = k.split('|'); return { day, event, country, n }; });
+          const since = args[0] || '';
+          const keep = list.filter(r => !q.includes('day >=') || r.day >= since);
+          const by = keys => { const m = new Map(); for (const r of keep) { const k = keys.map(x => r[x]).join('|'); m.set(k, { ...Object.fromEntries(keys.map(x => [x, r[x]])), n: (m.get(k)?.n || 0) + r.n }); } return [...m.values()]; };
+          if (q.includes('GROUP BY day, event')) return { results: by(['day', 'event']) };
+          if (q.includes('GROUP BY country, event')) return { results: by(['country', 'event']) };
+          return { results: by(['event']) };
+        },
+      };
+      return st;
+    },
+  };
+  return db;
+}
+
+const req = (body, { method = 'POST', origin = 'https://chatawards.lol', country = 'IN' } = {}) => {
+  const r = new Request('https://chatawards.lol/api/count', { method, body: method === 'POST' ? body : undefined, headers: origin ? { origin } : {} });
+  Object.defineProperty(r, 'cf', { value: country ? { country } : undefined });
+  return r;
+};
+
+test('counts exactly the three events, as daily totals by country', async () => {
+  resetSchema();
+  const db = fakeD1();
+  for (const ev of [...EVENTS, 'open']) {
+    const res = await count({ request: req(ev), env: { COUNTS: db } });
+    assert.equal(res.status, 204);
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(Object.fromEntries(db.rows), { [`${day}|open|IN`]: 2, [`${day}|cards|IN`]: 1, [`${day}|video|IN`]: 1 });
+  assert.equal(db.sql.filter(q => q.startsWith('CREATE')).length, 1, 'the table is created once, not per request');
+});
+
+test('ignores anything that is not one of the three words', async () => {
+  for (const body of ['', 'cards_made', 'share', 'open please', '{"event":"open","name":"Priya"}', 'x'.repeat(5000)]) {
+    assert.equal(await countOf(req(body)), null, body.slice(0, 30));
+  }
+  assert.equal(await countOf(req('open', { method: 'GET' })), null);
+});
+
+test('only the site itself can count', async () => {
+  assert.equal(await countOf(req('open', { origin: 'https://example.com' })), null);
+  assert.ok(await countOf(req('open')));
+});
+
+test('stores nothing but day, event and a two-letter country', async () => {
+  const row = await countOf(req('video', { country: 'US' }), new Date('2026-12-25T23:59:00Z'));
+  assert.deepEqual(row, { day: '2026-12-25', event: 'video', country: 'US' });
+  assert.equal((await countOf(req('open', { country: 'T1' }))).country, 'XX');
+  assert.equal((await countOf(req('open', { country: '' }))).country, 'XX');
+});
+
+test('never breaks: no database, or a failing one, still answers 204', async () => {
+  assert.equal((await count({ request: req('open'), env: {} })).status, 204);
+  resetSchema();
+  assert.equal((await count({ request: req('open'), env: { COUNTS: fakeD1({ fail: true }) } })).status, 204);
+  assert.equal((await count({ request: req('nope'), env: { COUNTS: fakeD1() } })).status, 204);
+});
+
+test('totals are hidden without the right key', async () => {
+  const db = fakeD1();
+  const get = (q, env) => stats({ request: new Request('https://chatawards.lol/api/stats' + q), env });
+  assert.equal((await get('', { COUNTS: db })).status, 404, 'no key set means no page');
+  assert.equal((await get('?key=wrong', { COUNTS: db, STATS_KEY: 'right-key' })).status, 404);
+  resetSchema();
+  await count({ request: req('open'), env: { COUNTS: db } });
+  await count({ request: req('cards', { country: 'US' }), env: { COUNTS: db } });
+  const res = await get('?key=right-key', { COUNTS: db, STATS_KEY: 'right-key' });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const body = await res.json();
+  assert.deepEqual(body.allTime, { open: 1, cards: 1 });
+  assert.deepEqual(body.byCountry.IN, { open: 1, cards: 0, video: 0 });
+});
+
+test('the app sends only the event word, only to this site, and not for the sample', () => {
+  const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  const beacons = app.match(/sendBeacon\([^)]*\)/g) || [];
+  assert.deepEqual(beacons, ["sendBeacon('/api/count', ev)"]);
+  assert.match(app, /if \(!ev \|\| state\.sample\) return;/);
+  assert.doesNotMatch(app, /\bfetch\(\s*['"`]https?:/);
+  const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
+  assert.ok(routes.include.includes('/api/*'));
+});

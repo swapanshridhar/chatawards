@@ -12,8 +12,17 @@ const $ = id => document.getElementById(id);
 const YEAR = new Date().getFullYear();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// Hook for privacy-friendly event counts later (never chat content).
-const track = () => {};
+// Anonymous usage counts (see functions/api/count.js): only the event name is sent, to this site,
+// never anything about the chat or its people. Sample chats are not counted, and saving or sharing
+// counts once per chat however many cards are saved.
+const COUNTED = { open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video' };
+let countedCards = false;
+const track = name => {
+  const ev = COUNTED[name];
+  if (!ev || state.sample) return;
+  if (ev === 'cards') { if (countedCards) return; countedCards = true; }
+  try { navigator.sendBeacon('/api/count', ev); } catch { /* counting must never get in the way */ }
+};
 
 const state = { all: [], group: '', useYear: true, blur: false, sample: true, style: 'stories', me: '', step3Done: false };
 let S = null, CARDS = [], cur = 0;
@@ -259,7 +268,7 @@ async function useText(text, name) {
   $('drop-hint').hidden = true;
   installTip();
   if (navigator.vibrate) navigator.vibrate(30);
-  track('cards_made');
+  countedCards = false; track('open');
   // Land on the choices with the cards and every action right below them, instead of opening
   // a fullscreen player on top that hides them. Fullscreen stays one tap away ("Play fullscreen").
   requestAnimationFrame(() => $('step3').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
