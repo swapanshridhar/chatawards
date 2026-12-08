@@ -48,8 +48,12 @@ any card shows a word that puts someone down.
 
 On iPhone: open the group, tap its name, scroll down, tap Export chat, choose
 Without media, then Save to Files.
-On Android: open the group, tap the three dots, tap More, tap Export chat, then
-Without media, and save it to the phone.
+On Android: first install Chat Awards once (Chrome, three dots, Install and
+create shortcut, then Install, not Create shortcut; some phones say Add to Home
+screen). Then open the group, tap the three dots, tap More, tap Export chat, then
+Without media, and tap Chat Awards in the share menu: the chat opens straight
+away. If Chat Awards is not in the share menu, install it first, then export
+again.
 On a laptop (Windows and Mac), in recent versions of the WhatsApp app: on Windows
 (and WhatsApp Web), open the group, click the three dots, Export chat, All messages.
 On a Mac, click the group's name, then Export chat. Older versions don't have it,

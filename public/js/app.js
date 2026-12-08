@@ -356,16 +356,22 @@ tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 
 
 let installEvt = null;
 // Android only: once installed, WhatsApp's share menu lists Chat Awards, so the file step goes away. iPhone gains nothing from it.
-const installTip = () => { $('installtip').hidden = !(isAndroid && installEvt && !state.sample); };
+const installed = matchMedia('(display-mode: standalone)').matches;
+// Already on the home screen: step 1 of the Android steps (adding it) is done.
+if (installed) { $('and-add').hidden = true; $('and-alt').hidden = true; }
+const installTip = () => {
+  $('installtip').hidden = !(isAndroid && installEvt && !state.sample);
+  $('install-now').hidden = !(isAndroid && installEvt);
+};
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installTip(); });
-$('install').onclick = async () => {
+$('install').onclick = $('install-now').onclick = async () => {
   if (!installEvt) return;
   installEvt.prompt();
   const r = await installEvt.userChoice;
-  if (r.outcome === 'accepted') { $('installtip').hidden = true; sstatus('Added. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
+  if (r.outcome === 'accepted') { $('installtip').hidden = $('install-now').hidden = true; sstatus('Added. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
   installEvt = null;
 };
-window.addEventListener('appinstalled', () => { $('installtip').hidden = true; });
+window.addEventListener('appinstalled', () => { $('installtip').hidden = $('install-now').hidden = true; });
 
 if (matchMedia('(pointer: fine) and (min-width: 981px)').matches) {
   loadScript(new URL('../vendor/qrcode-1.4.4.js', import.meta.url).href, 'qrcode').then(qrcode => {

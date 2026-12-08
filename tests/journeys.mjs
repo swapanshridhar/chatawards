@@ -106,6 +106,9 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       await tap('#t-' + t);
       ok(who, await $(s).isVisible() && await $('#t-' + t).getAttribute('aria-pressed') === 'true', `export tab ${t} shows its steps`);
     }
+    await tap('#t-and');
+    ok(who, /Install and create shortcut[\s\S]*not Create shortcut[\s\S]*Export chat[\s\S]*tap Chat Awards[\s\S]*No Chat Awards in the share menu\? Do step 1 first/.test(await $('#steps-and').innerText()), 'the Android tab starts with installing it (Install, not a shortcut), then the share menu, and what to do if Chat Awards is missing there');
+    await tap('#t-pc');
     ok(who, /Windows[\s\S]*Mac[\s\S]*Export chat[\s\S]*Message yourself/.test(await $('#steps-pc').innerText()), 'the Computer tab shows the Windows, Web and Mac steps, and how to move the file from a phone');
     for (const [t, s] of [['ios', '#steps-ios'], ['and', '#steps-and']]) {
       await tap('#t-pc'); await tap(`#steps-pc [data-tab="${t}"]`);
@@ -243,9 +246,11 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
     const tip = await $('#installtip').isVisible();
     if (J.android) {
       ok(who, tip, 'Android: "Add to phone" shows after an upload');
+      ok(who, await $('#install-now').isVisible(), 'Android: the export steps offer "Add to phone" too');
       await tap('#install'); await page.waitForTimeout(300);
       ok(who, await $('#installtip').isHidden() && (await $('#sstatus').innerText()).includes('share menu'), 'Android: after adding, it explains the WhatsApp share menu');
-    } else ok(who, !tip, 'no "Add to phone" outside Android (it only helps there)');
+      ok(who, await $('#install-now').isHidden(), 'Android: once added, the steps stop offering it');
+    } else ok(who, !tip && await $('#install-now').isHidden(), 'no "Add to phone" outside Android (it only helps there)');
 
     // The floating "Make your cards" button shows lower down the page
     await page.evaluate(() => document.getElementById('privacy').scrollIntoView({ behavior: 'instant', block: 'center' }));
