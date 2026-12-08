@@ -238,6 +238,54 @@ async function withWebCodecs(draw, total, onP, audio) {
   return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: kind, audio: ac ? ac.kind : '' };
 }
 
+// Whether this browser will most likely make an MP4. Otherwise it is a WebM (Firefox), which WhatsApp
+// and Instagram may refuse.
+export const likelyMp4 = () => typeof VideoEncoder !== 'undefined' ||
+  (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('video/mp4'));
+
+// MediaRecorder writes WebM without a duration, so players can't show the length or seek. This adds
+// one to the Segment's Info element (EBML: element ID, then a variable-length size, then the data).
+export function webmWithDuration(bytes, ms) {
+  const b = bytes;
+  const idLen = i => (b[i] & 0x80 ? 1 : b[i] & 0x40 ? 2 : b[i] & 0x20 ? 3 : b[i] & 0x10 ? 4 : 0);
+  const id = i => { let v = 0; for (let k = 0; k < idLen(i); k++) v = v * 256 + b[i + k]; return v; };
+  const size = i => { // { len, v, unknown }
+    let len = 1; while (len <= 8 && !(b[i] & (0x100 >> len))) len++;
+    if (len > 8) return null;
+    let v = b[i] & ((0x100 >> len) - 1), all = v === (0x100 >> len) - 1;
+    for (let k = 1; k < len; k++) { v = v * 256 + b[i + k]; all = all && b[i + k] === 0xff; }
+    return { len, v, unknown: all };
+  };
+  const size8 = n => { const o = new Uint8Array(8); o[0] = 1; for (let k = 7; k >= 1; k--) { o[k] = n % 256; n = Math.floor(n / 256); } return o; };
+  const el = i => { const il = idLen(i); if (!il || i + il >= b.length) return null; const s = size(i + il); return s && { id: id(i), start: i, sizeAt: i + il, data: i + il + s.len, size: s }; };
+  const head = el(0); // EBML header
+  if (!head || head.id !== 0x1A45DFA3) return null;
+  const seg = el(head.data + head.size.v);
+  if (!seg || seg.id !== 0x18538067) return null;
+  for (let i = seg.data; i < b.length;) {
+    const e = el(i);
+    if (!e || e.size.unknown) return null;
+    if (e.id === 0x1F43B675) return null; // a Cluster before any Info: leave the file alone
+    if (e.id !== 0x1549A966) { i = e.data + e.size.v; continue; }
+    let scale = 1e6;
+    for (let j = e.data; j < e.data + e.size.v;) {
+      const c = el(j); if (!c) return null;
+      if (c.id === 0x4489) return null; // already has a duration
+      if (c.id === 0x2AD7B1) { scale = 0; for (let k = 0; k < c.size.v; k++) scale = scale * 256 + b[c.data + k]; }
+      j = c.data + c.size.v;
+    }
+    const dur = new Uint8Array(11); dur.set([0x44, 0x89, 0x88]);
+    new DataView(dur.buffer).setFloat64(3, ms * 1e6 / (scale || 1e6));
+    const parts = [b.subarray(0, seg.sizeAt)];
+    parts.push(seg.size.unknown ? b.subarray(seg.sizeAt, seg.data) : size8(seg.size.v + 11 + (8 - e.size.len)));
+    parts.push(b.subarray(seg.data, e.sizeAt), size8(e.size.v + 11), b.subarray(e.data, e.data + e.size.v), dur, b.subarray(e.data + e.size.v));
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+  return null;
+}
+
 // Fallback: plays the frames in real time into MediaRecorder.
 async function withRecorder(draw, total, onP, audio, actx, signal) {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
@@ -276,7 +324,12 @@ async function withRecorder(draw, total, onP, audio, actx, signal) {
   if (src) try { src.stop(); } catch { /* already ended */ }
   if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   const mp4 = type.startsWith('video/mp4');
-  return { blob: new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', codec: type, audio: sound ? 'recorded' : '' };
+  let blob = new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' });
+  if (!mp4) try { // give the WebM its length (a failure keeps the file as it is)
+    const fixed = webmWithDuration(new Uint8Array(await blob.arrayBuffer()), total / FPS * 1000);
+    if (fixed) blob = new Blob([fixed], { type: 'video/webm' });
+  } catch { /* keep the recording as it is */ }
+  return { blob, ext: mp4 ? 'mp4' : 'webm', codec: type, audio: sound ? 'recorded' : '' };
 }
 
 // music: add the generated soundtrack. seed: picks the beat's key and chords (the group name).

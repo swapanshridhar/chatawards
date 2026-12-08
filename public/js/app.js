@@ -6,7 +6,7 @@ import { makeChat, groupsFor } from './sample.js';
 import { region } from './region.js';
 const GROUPS = groupsFor(region); // sample groups with names from the visitor's region
 import { chatFromZip, cardToBlob, zipFiles, canShareFiles, shareFiles, saveFile, loadScript } from './exporter.js';
-import { canVideo } from './video.js';
+import { canVideo, likelyMp4 } from './video.js';
 import { VIDEO_CARDS } from './highlights.js';
 
 const $ = id => document.getElementById(id);
@@ -76,7 +76,8 @@ function render(keepIndex) {
   const video = !videoOK ? '' : one ? get(ICON.video, 'No video', 'Story or Player cards make one', true)
     : get(ICON.video, `${secs}-sec video`, CARDS.length > n ? `the best ${n} cards` : `all ${n} cards`);
   $('stylenote').innerHTML = pics + video;
-  $('videohint').textContent = `A ${secs}-second video, sized for WhatsApp Status, Reels and Stories.`;
+  $('videohint').textContent = likelyMp4() ? `A ${secs}-second video, sized for WhatsApp Status, Reels and Stories.`
+    : `A ${secs}-second video. This browser makes it as a WebM file, which WhatsApp and Instagram may not accept: for an MP4, open this page in Chrome.`;
   fit();
   go(keepIndex ? Math.min(cur, CARDS.length - 1) : 0, false);
 }
@@ -386,15 +387,16 @@ let installEvt = null;
 const installed = matchMedia('(display-mode: standalone)').matches;
 // Already on the home screen: step 1 of the Android steps (installing it) is done.
 if (installed) { $('and-add').hidden = true; $('and-alt').hidden = true; }
-// Samsung Internet only makes a home-screen shortcut, which never shows in WhatsApp's share menu
-// (tested on an emulator; a real Galaxy may differ, and then beforeinstallprompt fires and the
-// Install now step below takes over). So: install from Chrome, or pick the file from Drive here.
+// Samsung Internet and Firefox only make a home-screen shortcut, which never shows in WhatsApp's
+// share menu (tested on an emulator; a real Galaxy may differ, and then beforeinstallprompt fires and
+// the Install now step below takes over). So: install from Chrome, or save the file and pick it here.
 const altHTML = $('and-alt').innerHTML;
-if (isAndroid && BROWSER === 'samsung' && !installed && !inApp) {
-  $('and-how').innerHTML = ": Samsung Internet can't put it in WhatsApp's share menu, so open this page in <b>Chrome</b> and install it there.";
+const shortcutOnly = { samsung: 'Samsung Internet', firefox: 'Firefox' }[BROWSER];
+if (isAndroid && shortcutOnly && !installed && !inApp) {
+  $('and-how').innerHTML = `: ${shortcutOnly} can't put it in WhatsApp's share menu, so open this page in <b>Chrome</b> and install it there.`;
   $('and-chrome').href = intentTo('com.android.chrome');
   $('and-chrome').hidden = false;
-  $('and-alt').innerHTML = '<b>Staying in Samsung Internet?</b> Skip step 1, and in step 4 save the export to your phone instead. Then come back here, tap <b>Choose your chat export</b> and look in <b>Recent</b>, <b>Downloads</b> or <b>Drive</b>. Can\'t find it? Use Chrome: it\'s the sure way.';
+  $('and-alt').innerHTML = `<b>Staying in ${shortcutOnly}?</b> Skip step 1, and in step 4 save the export to your phone instead. Then come back here, tap <b>Choose your chat export</b> and look in <b>Recent</b>, <b>Downloads</b> or <b>Drive</b>. Can't find it? Use Chrome: it's the sure way.`;
 }
 const installTip = () => {
   $('installtip').hidden = !(isAndroid && installEvt && !state.sample);
@@ -507,7 +509,9 @@ function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip',
   if (preview) wrap.appendChild(preview);
   if (kind === 'video') { // say where it goes, so the next tap is obvious
     const g = document.createElement('p'); g.className = 'next-step';
-    g.textContent = shareCapable ? 'Tap Share and post it to your WhatsApp Status, send it to the group, or post it as a Reel.' : 'Download it, then post it to your WhatsApp Status, send it to the group, or post it as a Reel.';
+    g.textContent = files[0].name.endsWith('.webm')
+      ? 'This browser can only make a WebM video, which WhatsApp and Instagram may not accept. For an MP4 you can post anywhere, make it in Chrome.'
+      : shareCapable ? 'Tap Share and post it to your WhatsApp Status, send it to the group, or post it as a Reel.' : 'Download it, then post it to your WhatsApp Status, send it to the group, or post it as a Reel.';
     wrap.appendChild(g);
   }
   const note = document.createElement('p'); note.className = 'small'; note.setAttribute('role', 'status');
@@ -523,7 +527,7 @@ function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip',
       const blob = one ? files[0] : await zipFiles(files);
       const r = await saveFile(blob, one ? files[0].name : zipName);
       if (r === 'saved') keep();
-      note.textContent = r === 'saved' ? 'Downloaded. Find it in Downloads (on iPhone: the Files app, then Downloads).'
+      note.textContent = r === 'saved' ? 'Once your browser saves it, find it in Downloads (on iPhone: the Files app, then Downloads).'
         : r === 'cancelled' ? 'Download cancelled.'
         : kind === 'video' ? 'Downloading is blocked here: use the video menu (⋮) to save it.'
         : 'Downloading is blocked here: press and hold the image (phone) or right-click it (computer) to save it.';

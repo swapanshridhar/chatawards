@@ -331,6 +331,53 @@ console.log('- Samsung Internet');
   await sctx.close();
 }
 
+console.log('- Firefox on Android');
+{
+  const FF = 'Mozilla/5.0 (Android 15; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0';
+  const fctx = await browser.newContext({ ...devices['Pixel 7'], userAgent: FF });
+  const fp = await fctx.newPage(); watch(fp);
+  const sent = [];
+  await fp.route('**/api/count', r => { sent.push(r.request().postData()); r.fulfill({ status: 204 }); });
+  await fp.goto(base);
+  await fp.waitForTimeout(300);
+  ok(sent.join() === 'visit android firefox', `Firefox on Android: the visit is counted as "visit android firefox" (${sent.join()})`);
+  ok((await fp.locator('#and-how').innerText()).includes("Firefox can't") && await fp.locator('#and-chrome').isVisible()
+    && /Staying in Firefox\?/.test(await fp.locator('#and-alt').innerText()), 'Firefox on Android: step 1 says to install from Chrome, or save the file and pick it');
+  await fctx.close();
+}
+
+console.log('- a browser that can only make WebM (like Firefox on Android)');
+{
+  const wctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await wctx.addInitScript(() => {
+    delete window.VideoEncoder;
+    const can = MediaRecorder.isTypeSupported.bind(MediaRecorder);
+    MediaRecorder.isTypeSupported = t => !t.startsWith('video/mp4') && can(t);
+  });
+  const wp = await wctx.newPage(); watch(wp);
+  await wp.route('**/api/count', r => r.fulfill({ status: 204 }));
+  await wp.goto(base);
+  await wp.setInputFiles('#file', zipPath);
+  await wp.waitForFunction(() => !document.getElementById('step3').classList.contains('locked'), null, { timeout: 15000 });
+  await wp.click('[data-style="players"]');
+  ok(/WebM[\s\S]*Chrome/.test(await wp.locator('#videohint').innerText()), 'before making it, the page says this browser makes WebM and Chrome makes MP4');
+  await wp.click('#video');
+  await wp.click('#check-go'); // the one quick check before step 3 is done
+  await wp.waitForSelector('#mdownload', { timeout: 120000 });
+  ok(/WebM[\s\S]*Chrome/.test(await wp.locator('#modal .next-step').innerText()), 'the finished WebM video says WhatsApp and Instagram may not take it, and to use Chrome');
+  const [wv] = await Promise.all([wp.waitForEvent('download', { timeout: 60000 }), wp.click('#mdownload')]);
+  const wpath = OUT + 'webm-' + wv.suggestedFilename(); await wv.saveAs(wpath);
+  ok(wv.suggestedFilename().endsWith('.webm'), `the video is a WebM (${wv.suggestedFilename()})`);
+  try {
+    const secs = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wpath], { encoding: 'utf8' }).trim());
+    ok(secs > 15 && secs < 30, `the WebM knows its length, so players can show it and seek (${secs} s)`);
+    const frames = execFileSync('ffprobe', ['-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', wpath], { encoding: 'utf8' }).trim();
+    ok(Number(frames) > 100, `the WebM still reads to the end after the fix (${frames} video frames)`);
+  } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the WebM: ' + e.message); }
+  ok((await wp.locator('.ready [role=status]').innerText()).includes('Once your browser saves it'), 'the download note does not claim it is saved before the browser saves it');
+  await wctx.close();
+}
+
 console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');
 const ZONES = { in: 'Asia/Kolkata', us: 'America/New_York', eu: 'Europe/Berlin', latam: 'America/Sao_Paulo', me: 'Asia/Dubai', af: 'Africa/Lagos', asia: 'Asia/Singapore' };
 const plainName = g => g.replace(/\s*\p{Extended_Pictographic}️?/gu, '').trim();
