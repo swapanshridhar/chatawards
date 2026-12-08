@@ -30,7 +30,7 @@ Export a group chat from WhatsApp on a phone or a laptop (Windows and Mac), drop
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
-Everything runs in the browser. There is no backend, no database, no AI model and no account. The chat never leaves the person's device, and the site's security policy blocks the page from connecting to any other address.
+Everything runs in the browser. There is no AI model and no account. The chat never leaves the person's device, and the site's security policy blocks the page from connecting to any other address. The only thing the site keeps is anonymous daily totals of chats opened, card sets saved and videos made, by country (`functions/api/count.js`): one word per event, with no names, chat content, IP address, ID or cookie.
 
 ## Project layout
 
@@ -59,7 +59,8 @@ tools/               dev server, asset renderer, configure and release scripts
 docs/media/          the screenshots in this README
 tests/               unit tests (parser, stats, cards) and a browser end-to-end test
 site.config.json     site address, contact address and footer links
-functions/           edge script that picks the link-preview picture for the visitor's region
+functions/           edge scripts: the link-preview picture for the visitor's region, and the
+                     anonymous usage counter (api/count.js) with its owner-only totals (api/stats.js)
 ```
 
 ## Run it locally
