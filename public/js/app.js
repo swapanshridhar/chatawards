@@ -354,24 +354,50 @@ const isAndroid = /android/i.test(navigator.userAgent);
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 'pc' : 'ios');
 
+// Opened inside Instagram's or Facebook's own browser (the usual way in, from a bio link or a Reel):
+// it can't install Chat Awards and may not save the video, so point to the phone's own browser. Read
+// from the browser's own name on the device; nothing is sent.
+const inApp = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(navigator.userAgent) ? 'Facebook' : '';
+if (inApp) {
+  if (isAndroid) {
+    $('inapp-text').innerHTML = `<b>Opened inside ${inApp}?</b> Open Chat Awards in your phone's browser to install it and save your video.`;
+    // No package named, so Android opens the phone's default browser (Chrome, Samsung Internet, …).
+    $('inapp-open').href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+    $('inapp-open').hidden = false;
+    $('inapp-or').innerHTML = 'Or tap <b>⋮</b> at the top right, then <b>Open in Chrome</b> (or <b>Open in browser</b>).';
+    $('inapp-or').hidden = false;
+    $('and-how').innerHTML = `: ${inApp}'s browser can't install it, so first open this page in your phone's browser with the button at the top.`;
+  } else {
+    $('inapp-text').innerHTML = `<b>Opened inside ${inApp}?</b> To save your video, open this page in ${isIOS ? 'Safari' : 'your browser'}: tap <b>${isIOS ? '•••' : '⋮'}</b> at the top right, then <b>Open in external browser</b>${isIOS ? ' (or <b>Open in Safari</b>)' : ''}.`;
+  }
+  $('inapp').hidden = false;
+  $('inapp-x').onclick = () => { $('inapp').hidden = true; };
+}
+
 let installEvt = null;
 // Android only: once installed, WhatsApp's share menu lists Chat Awards, so the file step goes away. iPhone gains nothing from it.
 const installed = matchMedia('(display-mode: standalone)').matches;
-// Already on the home screen: step 1 of the Android steps (adding it) is done.
+// Already on the home screen: step 1 of the Android steps (installing it) is done.
 if (installed) { $('and-add').hidden = true; $('and-alt').hidden = true; }
 const installTip = () => {
   $('installtip').hidden = !(isAndroid && installEvt && !state.sample);
   $('install-now').hidden = !(isAndroid && installEvt);
+  // The browser offers its own install dialog: lead with the button, not the menu.
+  if (isAndroid && installEvt) $('and-how').innerHTML = ': tap <b>Install now</b>, then <b>Install</b>. That puts Chat Awards in WhatsApp\'s share menu.';
+};
+const wasInstalled = () => {
+  $('installtip').hidden = $('install-now').hidden = true;
+  $('and-how').innerHTML = ': done. Chat Awards is on your phone now.';
 };
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installTip(); });
 $('install').onclick = $('install-now').onclick = async () => {
   if (!installEvt) return;
   installEvt.prompt();
   const r = await installEvt.userChoice;
-  if (r.outcome === 'accepted') { $('installtip').hidden = $('install-now').hidden = true; sstatus('Added. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
+  if (r.outcome === 'accepted') { wasInstalled(); sstatus('Added. Next time, export from WhatsApp and choose Chat Awards in the share menu.'); }
   installEvt = null;
 };
-window.addEventListener('appinstalled', () => { $('installtip').hidden = $('install-now').hidden = true; });
+window.addEventListener('appinstalled', wasInstalled);
 
 if (matchMedia('(pointer: fine) and (min-width: 981px)').matches) {
   loadScript(new URL('../vendor/qrcode-1.4.4.js', import.meta.url).href, 'qrcode').then(qrcode => {

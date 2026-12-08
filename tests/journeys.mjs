@@ -246,10 +246,10 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
     const tip = await $('#installtip').isVisible();
     if (J.android) {
       ok(who, tip, 'Android: "Add to phone" shows after an upload');
-      ok(who, await $('#install-now').isVisible(), 'Android: the export steps offer "Add to phone" too');
+      ok(who, await $('#install-now').isVisible() && (await $('#and-how').innerText()).includes('tap Install now'), 'Android: step 1 leads with the Install now button');
       await tap('#install'); await page.waitForTimeout(300);
       ok(who, await $('#installtip').isHidden() && (await $('#sstatus').innerText()).includes('share menu'), 'Android: after adding, it explains the WhatsApp share menu');
-      ok(who, await $('#install-now').isHidden(), 'Android: once added, the steps stop offering it');
+      ok(who, await $('#install-now').isHidden() && (await $('#and-how').innerText()).includes('done'), 'Android: once installed, step 1 says it is done');
     } else ok(who, !tip && await $('#install-now').isHidden(), 'no "Add to phone" outside Android (it only helps there)');
 
     // The floating "Make your cards" button shows lower down the page

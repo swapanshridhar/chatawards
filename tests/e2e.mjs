@@ -272,6 +272,36 @@ await m.waitForTimeout(1200);
 await m.screenshot({ path: OUT + 'player-phone.png' });
 await mctx.close();
 
+console.log('- in-app browsers (Instagram, Facebook)');
+const IG_AND = devices['Pixel 7'].userAgent + ' Instagram 350.0.0.0 Android';
+const IG_IOS = devices['iPhone 13'].userAgent.replace('Safari/', 'Instagram 350.0.0 Safari/');
+const FB_AND = devices['Pixel 7'].userAgent + ' [FB_IAB/FB4A;FBAV/480.0.0.0;]';
+for (const [name, dev, userAgent, want] of [
+  ['Instagram on Android', 'Pixel 7', IG_AND, { app: 'Instagram', where: 'Open in Chrome', button: true }],
+  ['Instagram on iPhone', 'iPhone 13', IG_IOS, { app: 'Instagram', where: 'Open in external browser', button: false }],
+  ['Facebook on Android', 'Pixel 7', FB_AND, { app: 'Facebook', where: 'Open in Chrome', button: true }],
+  ['Chrome on Android', 'Pixel 7', devices['Pixel 7'].userAgent, null],
+]) {
+  const ictx = await browser.newContext({ ...devices[dev], userAgent });
+  const ip = await ictx.newPage(); watch(ip);
+  await ip.route('**/api/count', r => r.fulfill({ status: 204 }));
+  await ip.goto(base);
+  const shown = await ip.locator('#inapp').isVisible();
+  if (!want) { ok(!shown, `${name}: no in-app browser tip`); await ictx.close(); continue; }
+  const text = await ip.locator('#inapp').innerText();
+  ok(shown && text.includes(`inside ${want.app}`) && text.includes(want.where), `${name}: a tip says how to leave ${want.app}'s browser ("${want.where}")`);
+  const href = await ip.locator('#inapp-open').getAttribute('href');
+  ok(want.button ? (await ip.locator('#inapp-open').isVisible()) && /^intent:\/\/localhost:\d+\/#Intent;scheme=https;S\.browser_fallback_url=[^;]+;end$/.test(href) && !href.includes('package=') : await ip.locator('#inapp-open').isHidden(),
+    want.button ? `${name}: an Open in your browser button opens this page in the phone's default browser` : `${name}: no Chrome button on iPhone`);
+  if (want.button) ok((await ip.locator('#and-how').innerText()).includes("can't install it"), `${name}: the Android step 1 says to switch browsers first`);
+  if (dev === 'Pixel 7' && want.app === 'Instagram') await ip.locator('#inapp').screenshot({ path: OUT + 'inapp-instagram.png' });
+  await ip.click('#inapp-x');
+  ok(await ip.locator('#inapp').isHidden(), `${name}: the tip closes`);
+  const over = await ip.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(over <= 0, `${name}: no sideways scroll with the tip`);
+  await ictx.close();
+}
+
 console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');
 const ZONES = { in: 'Asia/Kolkata', us: 'America/New_York', eu: 'Europe/Berlin', latam: 'America/Sao_Paulo', me: 'Asia/Dubai', af: 'Africa/Lagos', asia: 'Asia/Singapore' };
 const plainName = g => g.replace(/\s*\p{Extended_Pictographic}️?/gu, '').trim();
