@@ -8,7 +8,7 @@
 
 <h3 align="center"><a href="https://chatawards.lol">👉 Try it free at chatawards.lol</a></h3>
 
-<p align="center">Nothing to install, no sign-up, and your chat never leaves your phone.</p>
+<p align="center">Runs in your browser, no sign-up, and your chat never leaves your phone.</p>
 
 <p align="center">
   <img src="docs/media/phone-1-landing.png" width="31%" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
