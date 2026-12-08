@@ -2,6 +2,16 @@
 // Open /api/stats?key=... where the key is the STATS_KEY secret set in the Pages project.
 // Without STATS_KEY set, or with a wrong key, this page does not exist.
 
+import { EVENTS } from './count.js';
+
+export const MEANING = {
+  visit: 'the site was opened (one per page load)',
+  open: 'a real chat was read and its cards were made',
+  cards: 'cards were saved or shared (once per chat)',
+  video: 'a video was made',
+  video_saved: 'a finished video was downloaded or shared (once per video)',
+};
+
 export async function totals(db, days = 30) {
   const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
   const q = (sql, ...args) => db.prepare(sql).bind(...args).all().then(r => r.results || []);
@@ -14,10 +24,10 @@ export async function totals(db, days = 30) {
   const flat = rows => Object.fromEntries(rows.map(r => [r.event, r.n]));
   const group = (rows, k) => {
     const out = {};
-    for (const r of rows) (out[r[k]] ||= { open: 0, cards: 0, video: 0 })[r.event] = r.n;
+    for (const r of rows) (out[r[k]] ||= Object.fromEntries(EVENTS.map(e => [e, 0])))[r.event] = r.n;
     return out;
   };
-  return { allTime: flat(all), since, lastDays: days, total: flat(recent), byDay: group(byDay, 'day'), byCountry: group(byCountry, 'country') };
+  return { meaning: MEANING, allTime: flat(all), since, lastDays: days, total: flat(recent), byDay: group(byDay, 'day'), byCountry: group(byCountry, 'country') };
 }
 
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;

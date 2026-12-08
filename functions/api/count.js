@@ -1,11 +1,14 @@
-// Anonymous usage counter: how many chats are opened, and how many card sets and videos are made.
-// The app sends only the event name ("open", "cards" or "video"). Nothing about the chat, the people
+// Anonymous usage counter: visits, chats opened, card sets saved, and videos made and saved.
+// The app sends only the event name (see EVENTS). Nothing about the chat, the people
 // in it or the visitor is sent or stored: no names, no message text, no group size, no IP address,
 // no ID and no cookie. Cloudflare adds the visitor's country, which is kept as a two-letter code.
 // Each row is a daily total: (day, event, country) -> n. Sample chats are never counted.
 // Needs a D1 database bound as COUNTS in the Pages project settings; without it, this does nothing.
 
-export const EVENTS = ['open', 'cards', 'video'];
+// visit: the site was opened. open: a chat was read (its cards are made right then).
+// cards: cards were saved or shared (once per chat). video: a video was made.
+// video_saved: a finished video was downloaded or shared (once per video).
+export const EVENTS = ['visit', 'open', 'cards', 'video', 'video_saved'];
 
 const SCHEMA = 'CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, event TEXT NOT NULL, country TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, event, country))';
 const UPSERT = 'INSERT INTO counts (day, event, country, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, event, country) DO UPDATE SET n = n + 1';

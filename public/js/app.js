@@ -19,13 +19,13 @@ const ICON = {
   video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
 };
 // Anonymous usage counts (see functions/api/count.js): only the event name is sent, to this site,
-// never anything about the chat or its people. Sample chats are not counted, and saving or sharing
-// counts once per chat however many cards are saved.
-const COUNTED = { open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video' };
+// never anything about the chat or its people. A visit counts once per page load. Nothing done with
+// the sample chat counts, and saving or sharing cards counts once per chat however many are saved.
+const COUNTED = { visit: 'visit', open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video', video_saved: 'video_saved' };
 let countedCards = false;
 const track = name => {
   const ev = COUNTED[name];
-  if (!ev || state.sample) return;
+  if (!ev || (state.sample && ev !== 'visit') || navigator.onLine === false) return;
   if (ev === 'cards') { if (countedCards) return; countedCards = true; }
   try { navigator.sendBeacon('/api/count', ev); } catch { /* counting must never get in the way */ }
 };
@@ -465,16 +465,19 @@ function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip',
       const one = files.length === 1;
       const blob = one ? files[0] : await zipFiles(files);
       const r = await saveFile(blob, one ? files[0].name : zipName);
+      if (r === 'saved') keep();
       note.textContent = r === 'saved' ? 'Downloaded. Find it in Downloads (on iPhone: the Files app, then Downloads).'
         : r === 'cancelled' ? 'Download cancelled.'
         : kind === 'video' ? 'Downloading is blocked here: use the video menu (⋮) to save it.'
         : 'Downloading is blocked here: press and hold the image (phone) or right-click it (computer) to save it.';
     } catch { note.textContent = 'Could not download it. Try again.'; }
   };
+  let kept = false; // a finished video counts as saved once, however many times it is shared or downloaded
+  const keep = () => { if (kind === 'video' && !kept) { kept = true; track('video_saved'); } };
   const actions = [];
   if (shareCapable && canShareFiles(files)) actions.push({ label: 'Share', id: 'mshare', keep: true, run: async () => {
     const r = await shareFiles(files, shareText());
-    if (r === 'shared') note.textContent = 'Shared.';
+    if (r === 'shared') { note.textContent = 'Shared.'; keep(); }
     else if (r === 'failed') { note.textContent = "Sharing didn't open on this device, so here's a download instead."; await download(); }
   } });
   actions.push({ label: files.length > 1 ? `Download all ${files.length}` : 'Download', id: 'mdownload', alt: actions.length > 0, keep: true, run: download });
@@ -678,6 +681,8 @@ if (new URLSearchParams(location.search).has('shared') && 'caches' in window) {
     readFile(f);
   });
 }
+
+track('visit');
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !window.claude) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

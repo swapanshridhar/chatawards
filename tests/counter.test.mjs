@@ -43,7 +43,7 @@ const req = (body, { method = 'POST', origin = 'https://chatawards.lol', country
   return r;
 };
 
-test('counts exactly the three events, as daily totals by country', async () => {
+test('counts exactly the five events, as daily totals by country', async () => {
   resetSchema();
   const db = fakeD1();
   for (const ev of [...EVENTS, 'open']) {
@@ -51,11 +51,11 @@ test('counts exactly the three events, as daily totals by country', async () => 
     assert.equal(res.status, 204);
   }
   const day = new Date().toISOString().slice(0, 10);
-  assert.deepEqual(Object.fromEntries(db.rows), { [`${day}|open|IN`]: 2, [`${day}|cards|IN`]: 1, [`${day}|video|IN`]: 1 });
+  assert.deepEqual(Object.fromEntries(db.rows), { [`${day}|visit|IN`]: 1, [`${day}|open|IN`]: 2, [`${day}|cards|IN`]: 1, [`${day}|video|IN`]: 1, [`${day}|video_saved|IN`]: 1 });
   assert.equal(db.sql.filter(q => q.startsWith('CREATE')).length, 1, 'the table is created once, not per request');
 });
 
-test('ignores anything that is not one of the three words', async () => {
+test('ignores anything that is not one of the five words', async () => {
   for (const body of ['', 'cards_made', 'share', 'open please', '{"event":"open","name":"Priya"}', 'x'.repeat(5000)]) {
     assert.equal(await countOf(req(body)), null, body.slice(0, 30));
   }
@@ -94,14 +94,15 @@ test('totals are hidden without the right key', async () => {
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const body = await res.json();
   assert.deepEqual(body.allTime, { open: 1, cards: 1 });
-  assert.deepEqual(body.byCountry.IN, { open: 1, cards: 0, video: 0 });
+  assert.deepEqual(body.byCountry.IN, { visit: 0, open: 1, cards: 0, video: 0, video_saved: 0 });
+  assert.equal(Object.keys(body.meaning).join(), 'visit,open,cards,video,video_saved');
 });
 
-test('the app sends only the event word, only to this site, and not for the sample', () => {
+test('the app sends only the event word, only to this site, and nothing for the sample but the visit', () => {
   const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
   const beacons = app.match(/sendBeacon\([^)]*\)/g) || [];
   assert.deepEqual(beacons, ["sendBeacon('/api/count', ev)"]);
-  assert.match(app, /if \(!ev \|\| state\.sample\) return;/);
+  assert.match(app, /if \(!ev \|\| \(state\.sample && ev !== 'visit'\) \|\| navigator\.onLine === false\) return;/, 'only a visit counts while the sample is showing');
   assert.doesNotMatch(app, /\bfetch\(\s*['"`]https?:/);
   const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
   assert.ok(routes.include.includes('/api/*'));
