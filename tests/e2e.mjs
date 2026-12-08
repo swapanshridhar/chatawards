@@ -34,7 +34,8 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, a
 const page = await ctx.newPage(); watch(page);
 // The anonymous usage counter: every request the page sends to /api/count, by its body.
 const counts = [];
-page.on('request', r => { if (new URL(r.url()).pathname === '/api/count') counts.push(r.postData()); });
+const countBodies = [];
+page.on('request', r => { if (new URL(r.url()).pathname === '/api/count') { countBodies.push(r.postData()); counts.push(r.postData().split(' ')[0]); } });
 const offSite = [];
 page.on('request', r => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) offSite.push(r.url()); });
 await page.goto(base);
@@ -208,6 +209,7 @@ const pausedHidden = await page.evaluate(() => window.__pauses);
 await page.evaluate(() => dispatchEvent(new Event('pagehide')));
 ok(pausedHidden >= 1 && await page.evaluate(() => window.__pauses) >= 2, 'the video preview pauses when the page is hidden or left');
 ok(counts.join() === 'visit,open,cards,video,video_saved', `saving cards counts once per chat; a finished video counts as made, then saved when downloaded; a cancelled one is not counted (${counts.join()})`);
+ok(countBodies.every(b => / laptop chrome$/.test(b)), `each count carries only the phone and browser labels (${countBodies[0]})`);
 ok(offSite.length === 0, 'the page made no request to any other address' + (offSite.length ? ': ' + offSite.slice(0, 3).join(' ') : ''));
 try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
   const info = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', vidPath], { encoding: 'utf8' });
@@ -284,8 +286,12 @@ for (const [name, dev, userAgent, want] of [
 ]) {
   const ictx = await browser.newContext({ ...devices[dev], userAgent });
   const ip = await ictx.newPage(); watch(ip);
-  await ip.route('**/api/count', r => r.fulfill({ status: 204 }));
+  const sent = [];
+  await ip.route('**/api/count', r => { sent.push(r.request().postData()); r.fulfill({ status: 204 }); });
   await ip.goto(base);
+  await ip.waitForTimeout(300);
+  const label = `visit ${dev === 'Pixel 7' ? 'android' : 'iphone'} ${want ? want.app.toLowerCase() : 'chrome'}`;
+  ok(sent.join() === label, `${name}: the visit is counted as "${label}" (${sent.join()})`);
   const shown = await ip.locator('#inapp').isVisible();
   if (!want) { ok(!shown, `${name}: no in-app browser tip`); await ictx.close(); continue; }
   const text = await ip.locator('#inapp').innerText();

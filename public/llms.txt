@@ -16,8 +16,11 @@ https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 
 - There is no account and no AI model, and no chat data ever reaches a server.
 - The only thing the site stores is anonymous daily totals: visits, chats opened,
-  card sets saved or shared, and videos made and saved, by country. The page sends
-  one word per event, with no names, message text, IP address, ID or cookie.
+  card sets saved or shared, and videos made and saved, by country, kind of phone
+  (android, iphone, laptop, other) and browser (chrome, safari, samsung, firefox,
+  instagram, facebook, other). The page sends one word per event plus those two
+  labels, worked out on the device, with no names, message text, IP address,
+  browser string, ID or cookie.
   Nothing done with the sample chat is counted.
 - The chat file is parsed in the browser. It is never uploaded, and no part of it
   is sent anywhere.

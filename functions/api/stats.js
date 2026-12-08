@@ -2,7 +2,7 @@
 // Open /api/stats?key=... where the key is the STATS_KEY secret set in the Pages project.
 // Without STATS_KEY set, or with a wrong key, this page does not exist.
 
-import { EVENTS } from './count.js';
+import { EVENTS, ALL_ROWS, schemaFor } from './count.js';
 
 export const MEANING = {
   visit: 'the site was opened (one per page load)',
@@ -10,16 +10,22 @@ export const MEANING = {
   cards: 'cards were saved or shared (once per chat)',
   video: 'a video was made',
   video_saved: 'a finished video was downloaded or shared (once per video)',
+  byDevice: 'kind of phone: android, iphone, laptop (any computer) or other',
+  byBrowser: 'browser: chrome, safari, samsung, firefox, instagram or facebook (their built-in browsers) or other',
+  unknown: 'counted before phone and browser labels were added',
 };
 
 export async function totals(db, days = 30) {
   const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+  await schemaFor(db);
   const q = (sql, ...args) => db.prepare(sql).bind(...args).all().then(r => r.results || []);
-  const [all, recent, byDay, byCountry] = await Promise.all([
-    q('SELECT event, SUM(n) AS n FROM counts GROUP BY event ORDER BY event'),
-    q('SELECT event, SUM(n) AS n FROM counts WHERE day >= ?1 GROUP BY event ORDER BY event', since),
-    q('SELECT day, event, SUM(n) AS n FROM counts WHERE day >= ?1 GROUP BY day, event ORDER BY day DESC, event', since),
-    q('SELECT country, event, SUM(n) AS n FROM counts WHERE day >= ?1 GROUP BY country, event ORDER BY n DESC', since),
+  const [all, recent, byDay, byCountry, byDevice, byBrowser] = await Promise.all([
+    q(`SELECT event, SUM(n) AS n FROM ${ALL_ROWS} GROUP BY event ORDER BY event`),
+    q(`SELECT event, SUM(n) AS n FROM ${ALL_ROWS} WHERE day >= ?1 GROUP BY event ORDER BY event`, since),
+    q(`SELECT day, event, SUM(n) AS n FROM ${ALL_ROWS} WHERE day >= ?1 GROUP BY day, event ORDER BY day DESC, event`, since),
+    q(`SELECT country, event, SUM(n) AS n FROM ${ALL_ROWS} WHERE day >= ?1 GROUP BY country, event ORDER BY n DESC`, since),
+    q(`SELECT device, event, SUM(n) AS n FROM ${ALL_ROWS} WHERE day >= ?1 GROUP BY device, event ORDER BY n DESC`, since),
+    q(`SELECT browser, event, SUM(n) AS n FROM ${ALL_ROWS} WHERE day >= ?1 GROUP BY browser, event ORDER BY n DESC`, since),
   ]);
   const flat = rows => Object.fromEntries(rows.map(r => [r.event, r.n]));
   const group = (rows, k) => {
@@ -27,7 +33,7 @@ export async function totals(db, days = 30) {
     for (const r of rows) (out[r[k]] ||= Object.fromEntries(EVENTS.map(e => [e, 0])))[r.event] = r.n;
     return out;
   };
-  return { meaning: MEANING, allTime: flat(all), since, lastDays: days, total: flat(recent), byDay: group(byDay, 'day'), byCountry: group(byCountry, 'country') };
+  return { meaning: MEANING, allTime: flat(all), since, lastDays: days, total: flat(recent), byDay: group(byDay, 'day'), byCountry: group(byCountry, 'country'), byDevice: group(byDevice, 'device'), byBrowser: group(byBrowser, 'browser') };
 }
 
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;

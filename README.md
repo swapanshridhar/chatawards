@@ -30,7 +30,7 @@ Export a group chat from WhatsApp on a phone or a laptop (Windows and Mac), drop
 
 **Tone:** tease the habit, crown the person. Every role has a roast line and a superpower, report cards only go down to C, and Hinglish lines appear only in chats that are written in Hinglish.
 
-Everything runs in the browser. There is no AI model and no account. The chat never leaves the person's device, and the site's security policy blocks the page from connecting to any other address. The only thing the site keeps is anonymous daily totals of visits, chats opened, card sets saved, and videos made and saved, by country (`functions/api/count.js`): one word per event, with no names, chat content, IP address, ID or cookie.
+Everything runs in the browser. There is no AI model and no account. The chat never leaves the person's device, and the site's security policy blocks the page from connecting to any other address. The only thing the site keeps is anonymous daily totals of visits, chats opened, card sets saved, and videos made and saved, by country, kind of phone and browser (`functions/api/count.js`): one word per event plus two coarse labels worked out on the device (for example `open android chrome`), with no names, chat content, IP address, browser string, ID or cookie.
 
 ## Project layout
 

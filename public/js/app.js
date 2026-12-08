@@ -18,16 +18,21 @@ const ICON = {
   pic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>',
   video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
 };
-// Anonymous usage counts (see functions/api/count.js): only the event name is sent, to this site,
-// never anything about the chat or its people. A visit counts once per page load. Nothing done with
+// Anonymous usage counts (see functions/api/count.js): only the event name and two coarse labels, the
+// kind of phone and the browser, are sent, to this site, never anything about the chat or its people.
+// The labels are worked out here from the browser's name; the name itself is never sent. A visit counts once per page load. Nothing done with
 // the sample chat counts, and saving or sharing cards counts once per chat however many are saved.
 const COUNTED = { visit: 'visit', open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video', video_saved: 'video_saved' };
+const UA = navigator.userAgent;
+const DEVICE = /Android/i.test(UA) ? 'android' : /iPhone|iPod/.test(UA) ? 'iphone' : matchMedia('(pointer: fine)').matches ? 'laptop' : 'other';
+const BROWSER = /Instagram/.test(UA) ? 'instagram' : /FBAN|FBAV|FB_IAB/.test(UA) ? 'facebook' : /SamsungBrowser/.test(UA) ? 'samsung'
+  : /Firefox|FxiOS/.test(UA) ? 'firefox' : /Edg|OPR|Opera/.test(UA) ? 'other' : /Chrome|CriOS/.test(UA) ? 'chrome' : /Safari/.test(UA) ? 'safari' : 'other';
 let countedCards = false;
 const track = name => {
   const ev = COUNTED[name];
   if (!ev || (state.sample && ev !== 'visit') || navigator.onLine === false) return;
   if (ev === 'cards') { if (countedCards) return; countedCards = true; }
-  try { navigator.sendBeacon('/api/count', ev); } catch { /* counting must never get in the way */ }
+  try { navigator.sendBeacon('/api/count', `${ev} ${DEVICE} ${BROWSER}`); } catch { /* counting must never get in the way */ }
 };
 
 const state = { all: [], group: '', useYear: true, blur: false, sample: true, style: 'stories', me: '', step3Done: false };
