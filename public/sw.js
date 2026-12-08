@@ -1,6 +1,6 @@
 // Chat Awards service worker: offline support and the Android share target.
 // Bump VERSION on every deploy that changes files (npm run release does it for you).
-const VERSION = 'chatawards-202612080405';
+const VERSION = 'chatawards-202612080412';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', '404.html', 'manifest.webmanifest',
   'css/site.css',
