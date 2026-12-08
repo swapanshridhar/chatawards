@@ -150,9 +150,33 @@ async function audioConfig(audio) {
   return null;
 }
 
+// The AAC setup the MP4 needs is the short AudioSpecificConfig. Safari (WebKit) hands over a whole
+// ES descriptor around it instead, which made its videos' music unreadable: take the config out of it.
+export function aacConfig(desc) {
+  const b = desc instanceof Uint8Array ? desc : ArrayBuffer.isView(desc) ? new Uint8Array(desc.buffer, desc.byteOffset, desc.byteLength) : new Uint8Array(desc);
+  if (b[0] !== 0x03) return b; // already the bare config
+  const len = i => { let n = 0, k = 0; do { n = n * 128 + (b[i + k] & 0x7f); } while (b[i + k++] & 0x80 && k < 4); return [n, k]; };
+  let i = 1; const [, l3] = len(i); i += l3; // ES_Descriptor
+  const flags = b[i + 2]; i += 3;
+  if (flags & 0x80) i += 2;
+  if (flags & 0x40) i += 1 + b[i];
+  if (flags & 0x20) i += 2;
+  if (b[i] !== 0x04) return null; // DecoderConfigDescriptor
+  i += 1 + len(i + 1)[1] + 13;
+  if (b[i] !== 0x05) return null; // DecoderSpecificInfo: the config itself
+  const [n, l5] = len(i + 1);
+  return b.slice(i + 1 + l5, i + 1 + l5 + n);
+}
+
 async function encodeAudio(audio, cfg, muxer) {
   let failed = null;
-  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { failed = e; } });
+  const fix = meta => {
+    const d = meta && meta.decoderConfig;
+    if (!d || !d.description || !String(d.codec).startsWith('mp4a')) return meta;
+    const asc = aacConfig(d.description);
+    return asc ? { ...meta, decoderConfig: { ...d, description: asc } } : meta;
+  };
+  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, fix(meta)), error: e => { failed = e; } });
   enc.configure(cfg);
   const L = audio.getChannelData(0), R = audio.getChannelData(1), sr = audio.sampleRate, N = 1024;
   for (let i = 0; i < L.length; i += N) {

@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { serve } from '../tools/serve.mjs';
 import { makeChat, GROUPS } from '../public/js/sample.js';
 
@@ -230,8 +231,18 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       ok(who, outcome !== 'hung', `Make video finishes (${outcome}, ${Math.round((Date.now() - t0) / 1000)} s)`);
       if (outcome === 'ready') {
         ok(who, (await $('.tag-cta').innerText()).includes('@chatawards.lol'), 'the video is ready with a "Tag @chatawards.lol" reminder');
-        const f = await Promise.all([page.waitForEvent('download', { timeout: 30000 }).then(d => d.suggestedFilename()).catch(() => null), $('#mdownload').click()]).then(r => r[0]);
+        const dl = await Promise.all([page.waitForEvent('download', { timeout: 30000 }).catch(() => null), $('#mdownload').click()]).then(r => r[0]);
+        const f = dl && dl.suggestedFilename();
         ok(who, /\.(mp4|webm)$/.test(f || ''), `the video downloads (${f})`);
+        if (dl) try { // the file knows its own length (MediaRecorder's WebM doesn't, unless we add it)
+          const path = OUT + `${who}-${f}`;
+          await dl.saveAs(path);
+          const secs = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], { encoding: 'utf8' }).trim());
+          ok(who, secs > 15 && secs < 40, `the video has its length (${secs.toFixed ? secs.toFixed(1) : secs} s)`);
+          const audio = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name,channels', '-of', 'csv=p=0', path], { encoding: 'utf8' }).trim();
+          ok(who, /^(aac|opus|vorbis),2$/.test(audio), `the video's music track reads (${audio || 'none'})`);
+        } catch (e) { if (e.code !== 'ENOENT') ok(who, false, 'ffprobe could not read the video: ' + e.message); }
+        if (f && f.endsWith('.webm')) ok(who, /WebM[\s\S]*Chrome/.test(await $('.ready').innerText()), 'a WebM video comes with a note that WhatsApp may not take it, and to use Chrome');
         if (await $('#mdone').isVisible()) await $('#mdone').click();
       }
     } else console.log(`  [${who}] video not offered in this browser`);
