@@ -200,6 +200,13 @@ const vidPath = OUT + vid.suggestedFilename(); await vid.saveAs(vidPath);
 const vbytes = await readFile(vidPath);
 ok(/\.(mp4|webm)$/.test(vid.suggestedFilename()) && vbytes.length > 50000, `video saved: ${vid.suggestedFilename()}, ${Math.round(vbytes.length / 1024)} KB`);
 if (vid.suggestedFilename().endsWith('.mp4')) ok(vbytes.subarray(4, 8).toString() === 'ftyp', 'video is a real MP4 file');
+// Sound stops when the person leaves: hiding the page pauses the video preview (test Chromium can't
+// play H.264, so count the pause calls instead of listening).
+await page.locator('#modal video').evaluate(v => { window.__pauses = 0; v.pause = () => { window.__pauses++; }; });
+await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; });
+const pausedHidden = await page.evaluate(() => window.__pauses);
+await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+ok(pausedHidden >= 1 && await page.evaluate(() => window.__pauses) >= 2, 'the video preview pauses when the page is hidden or left');
 ok(counts.join() === 'visit,open,cards,video,video_saved', `saving cards counts once per chat; a finished video counts as made, then saved when downloaded; a cancelled one is not counted (${counts.join()})`);
 ok(offSite.length === 0, 'the page made no request to any other address' + (offSite.length ? ': ' + offSite.slice(0, 3).join(' ') : ''));
 try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
@@ -217,6 +224,7 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   ok(yavg > 100, `the first frame (the thumbnail apps show) is the title screen, not black (brightness ${Math.round(yavg)})`);
 } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the video: ' + e.message); else console.log('  (ffprobe not installed, skipped playback check)'); }
 await page.click('#mdone');
+ok(await page.evaluate(() => window.__pauses) >= 3, 'closing the video dialog pauses the preview too');
 console.log('- after video');
 await page.click('[data-style="stories"]');
 await page.selectOption('#me', '');

@@ -230,7 +230,11 @@ document.addEventListener('keydown', e => {
 });
 const playerRO = new ResizeObserver(pFit);
 playerRO.observe(pstage);
-document.addEventListener('visibilitychange', () => { if (document.hidden && !player.hidden) pPause(true); });
+// Sound only plays while the page is on screen: leaving the tab or the app pauses the player and any
+// video preview, and nothing starts again until the person taps play.
+const hush = () => { if (!player.hidden) pPause(true); document.querySelectorAll('video').forEach(v => v.pause()); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+addEventListener('pagehide', hush);
 $('play').onclick = () => openPlayer(cur);
 $('hero-sample').onclick = () => { if (!state.sample) loadSample(); openPlayer(0); };
 
@@ -400,6 +404,7 @@ const shareText = () => `Our group chat's awards are in. Make yours: ${SITE.url}
 let onModalClose = null, jobOpen = false;
 function closeModal() {
   $('modal').hidden = true;
+  $('modal').querySelectorAll('video').forEach(v => v.pause()); // a closed dialog stays silent
   const f = onModalClose; onModalClose = null; jobOpen = false;
   if (f) f();
 }
