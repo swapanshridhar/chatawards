@@ -233,19 +233,47 @@ async function reveal(msgs) {
   L.hidden = true;
 }
 
+// A file that can't be used: says what went wrong in a dialog, and leaves the page ready for the next file.
+const HOW = 'In WhatsApp, open the group, tap Export chat, then Without media. The file it makes is a .zip or .txt whose name starts with "WhatsApp Chat".';
+class FileProblem extends Error {
+  constructor(title, body) { super(title); this.title = title; this.body = body; }
+}
+function fileProblem(e, name) {
+  const p = e instanceof FileProblem ? e
+    : new FileProblem("We couldn't open that file", `Something went wrong reading ${name ? `"${name}"` : 'that file'}. Try exporting the chat from WhatsApp again. ${HOW}`);
+  $('loader').hidden = true;
+  status(p.title + '. Choose another file to try again.', true);
+  const body = document.createElement('p'); body.textContent = p.body;
+  modal(p.title, body, [
+    { label: 'Choose another file', id: 'm-another', run: () => $('file').click() },
+    { label: 'How to export', alt: true, run: () => { $('step1').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); } },
+  ]);
+}
+let reading = false;
 async function readFile(file) {
+  if (reading) return;
+  reading = true;
   status('Reading ' + file.name + '…');
   try {
     const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-    const text = head[0] === 0x50 && head[1] === 0x4b ? await chatFromZip(file) : await file.text();
-    useText(text, groupNameFromFile(file.name));
+    const zip = head[0] === 0x50 && head[1] === 0x4b;
+    // Even a 40,000-message export is a few MB of text: anything far bigger is a video or photo.
+    if (!zip && file.size > 100e6) throw new FileProblem("That file isn't a WhatsApp chat", `"${file.name}" is too big to be a chat. ${HOW}`);
+    let text;
+    try { text = zip ? await chatFromZip(file) : await file.text(); }
+    catch (e) { throw /No chat text/.test(e && e.message) ? new FileProblem('No chat inside that zip', `"${file.name}" has no chat text in it. ${HOW}`) : e; }
+    await useText(text, groupNameFromFile(file.name), file.name);
   } catch (e) {
-    status(e.message && !/^Could not load/.test(e.message) ? e.message : 'Something went wrong reading that file. Try exporting the chat again.', true);
+    fileProblem(e, file.name);
+  } finally {
+    reading = false;
   }
 }
-async function useText(text, name) {
+async function useText(text, name, fileName = '') {
   const msgs = parse(text);
-  if (msgs.length < 10) throw new Error("That doesn't look like a WhatsApp chat export. In WhatsApp, open the group, tap Export chat, then Without media.");
+  const what = fileName ? `"${fileName}"` : 'That text';
+  if (!msgs.length) throw new FileProblem("That file isn't a WhatsApp chat", `${what} has no WhatsApp messages in it. ${HOW}`);
+  if (msgs.length < 10) throw new FileProblem('That chat is too short', `${what} has only ${msgs.length} message${msgs.length === 1 ? '' : 's'}. Chat Awards needs at least 10 to hand out awards. Try a busier group, or export it again with all its messages.`);
   await reveal(msgs);
   state.all = msgs; state.sample = false; state.useYear = true; state.me = ''; setRange();
   // A chat with one other person is named after that person: show both first names instead.
@@ -287,7 +315,7 @@ document.addEventListener('paste', e => {
   const f = e.clipboardData && e.clipboardData.files[0];
   if (f) { e.preventDefault(); readFile(f); return; }
   const t = e.clipboardData && e.clipboardData.getData('text');
-  if (t && t.length > 400) { e.preventDefault(); useText(t, '').catch(err => status(err.message, true)); }
+  if (t && t.length > 400) { e.preventDefault(); useText(t, '').catch(err => fileProblem(err)); }
 });
 
 /* ---------- export steps, install, QR ---------- */

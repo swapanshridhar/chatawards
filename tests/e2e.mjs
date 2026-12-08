@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { serve } from '../tools/serve.mjs';
 import { makeChat, GROUPS, groupsFor } from '../public/js/sample.js';
+import { parse } from '../public/js/parser.js';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -58,6 +59,29 @@ await page.keyboard.press('Escape');
 ok(await page.locator('#player').isHidden(), 'player opens from the hero and closes with Escape');
 ok(await page.locator('#me option').count() === 1, 'watching the sample adds no names to "Which one is you?"');
 ok(counts.length === 0, 'the sample chat is never counted');
+
+// A wrong file says what's wrong in a dialog and leaves the page ready for the next file.
+const shortChat = chat.split('\n').slice(0, 6).join('\n');
+const wrong = [
+  [{ name: 'SETUP.txt', mimeType: 'text/plain', buffer: Buffer.from('Install the printer driver, then restart.\nStep 2: open settings.\n'.repeat(20)) }, "That file isn't a WhatsApp chat"],
+  [{ name: 'photos.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync({ 'IMG-1.jpg': new Uint8Array(2000).fill(7) })) }, 'No chat inside that zip'],
+  [{ name: 'WhatsApp Chat - Tiny.txt', mimeType: 'text/plain', buffer: Buffer.from(shortChat) }, 'That chat is too short'],
+  [{ name: 'broken.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\u0003\u0004 not really a zip') }, "We couldn't open that file"],
+];
+ok(parse(shortChat).length > 0 && parse(shortChat).length < 10, 'the short test chat has between 1 and 9 messages');
+for (const [file, title] of wrong) {
+  await page.setInputFiles('#file', file);
+  await page.waitForSelector('#modal:not([hidden])', { timeout: 10000 }).catch(() => {});
+  const shown = await page.locator('#modal').isVisible() ? await page.locator('#mtitle').innerText() : '(no dialog)';
+  ok(shown === title && await page.locator('#m-another').isVisible(), `a wrong file (${file.name}) opens a dialog: "${shown}"`);
+  ok(!(await page.locator('#status').innerText()).startsWith('Reading') && await page.locator('#status').evaluate(e => e.classList.contains('err')), `after ${file.name}, the page no longer says "Reading…" and shows the problem`);
+  await page.keyboard.press('Escape');
+}
+ok(await page.locator('#modal').isHidden() && await page.locator('#loader').isHidden() && await page.locator('#step3').evaluate(e => e.classList.contains('locked')), 'after wrong files the dialog closes, nothing is half-loaded and steps 3 and 4 stay locked');
+ok(counts.length === 0, 'wrong files are never counted');
+const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null), (async () => { await page.setInputFiles('#file', wrong[0][0]); await page.waitForSelector('#m-another'); await page.click('#m-another'); })()]);
+ok(!!chooser, '"Choose another file" opens the file picker again');
+await page.keyboard.press('Escape');
 
 await page.setInputFiles('#file', zipPath);
 await page.waitForSelector('#loader:not([hidden])');
