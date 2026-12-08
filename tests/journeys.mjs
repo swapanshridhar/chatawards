@@ -106,7 +106,7 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
       await tap('#t-' + t);
       ok(who, await $(s).isVisible() && await $('#t-' + t).getAttribute('aria-pressed') === 'true', `export tab ${t} shows its steps`);
     }
-    ok(who, /On a Mac[\s\S]*Export chat[\s\S]*Message yourself/.test(await $('#steps-pc').innerText()), 'the Computer tab shows the Mac steps, and how to move the file from a phone');
+    ok(who, /Windows[\s\S]*Mac[\s\S]*Export chat[\s\S]*Message yourself/.test(await $('#steps-pc').innerText()), 'the Computer tab shows the Windows, Web and Mac steps, and how to move the file from a phone');
     for (const [t, s] of [['ios', '#steps-ios'], ['and', '#steps-and']]) {
       await tap('#t-pc'); await tap(`#steps-pc [data-tab="${t}"]`);
       ok(who, await $(s).isVisible() && await $('#steps-pc').isHidden(), `the Computer tab's ${t} link opens the phone steps when the computer can't export`);
