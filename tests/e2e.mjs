@@ -308,6 +308,29 @@ for (const [name, dev, userAgent, want] of [
   await ictx.close();
 }
 
+console.log('- Samsung Internet');
+{
+  const SAMSUNG = 'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36';
+  const sctx = await browser.newContext({ ...devices['Pixel 7'], userAgent: SAMSUNG });
+  const sp = await sctx.newPage(); watch(sp);
+  const sent = [];
+  await sp.route('**/api/count', r => { sent.push(r.request().postData()); r.fulfill({ status: 204 }); });
+  await sp.goto(base);
+  await sp.waitForTimeout(300);
+  ok(sent.join() === 'visit android samsung', `Samsung Internet: the visit is counted as "visit android samsung" (${sent.join()})`);
+  ok(await sp.locator('#inapp').isHidden(), 'Samsung Internet: no in-app browser tip');
+  ok((await sp.locator('#and-how').innerText()).includes("Samsung Internet can't") && await sp.locator('#and-chrome').isVisible()
+    && /package=com\.android\.chrome;/.test(await sp.locator('#and-chrome').getAttribute('href')), 'Samsung Internet: step 1 says to install from Chrome, with an Open in Chrome button');
+  ok(/Staying in Samsung Internet[\s\S]*save the export[\s\S]*Choose your chat export[\s\S]*Recent[\s\S]*Use Chrome/.test(await sp.locator('#and-alt').innerText()), 'Samsung Internet: the fallback saves the file and picks it, with Chrome as the sure way');
+  await sp.locator('#step1').screenshot({ path: OUT + 'samsung-steps.png' });
+  // A Galaxy that can really install fires beforeinstallprompt: then the Install now step takes over.
+  await sp.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({ outcome: 'dismissed' }); dispatchEvent(e); });
+  await sp.waitForTimeout(100);
+  ok(await sp.locator('#install-now').isVisible() && await sp.locator('#and-chrome').isHidden() && (await sp.locator('#and-alt').innerText()).includes('No Chat Awards in the share menu'),
+    'Samsung Internet: if it can really install, the Install now step replaces the Chrome way');
+  await sctx.close();
+}
+
 console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');
 const ZONES = { in: 'Asia/Kolkata', us: 'America/New_York', eu: 'Europe/Berlin', latam: 'America/Sao_Paulo', me: 'Asia/Dubai', af: 'Africa/Lagos', asia: 'Asia/Singapore' };
 const plainName = g => g.replace(/\s*\p{Extended_Pictographic}️?/gu, '').trim();

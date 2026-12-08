@@ -362,12 +362,14 @@ tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 
 // Opened inside Instagram's or Facebook's own browser (the usual way in, from a bio link or a Reel):
 // it can't install Chat Awards and may not save the video, so point to the phone's own browser. Read
 // from the browser's own name on the device; nothing is sent.
+// An Android link that opens this page in another browser: the given app, or the default one.
+const intentTo = pkg => `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;${pkg ? `package=${pkg};` : ''}S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
 const inApp = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(navigator.userAgent) ? 'Facebook' : '';
 if (inApp) {
   if (isAndroid) {
     $('inapp-text').innerHTML = `<b>Opened inside ${inApp}?</b> Open Chat Awards in your phone's browser to install it and save your video.`;
     // No package named, so Android opens the phone's default browser (Chrome, Samsung Internet, …).
-    $('inapp-open').href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+    $('inapp-open').href = intentTo('');
     $('inapp-open').hidden = false;
     $('inapp-or').innerHTML = 'Or tap <b>⋮</b> at the top right, then <b>Open in Chrome</b> (or <b>Open in browser</b>).';
     $('inapp-or').hidden = false;
@@ -384,11 +386,24 @@ let installEvt = null;
 const installed = matchMedia('(display-mode: standalone)').matches;
 // Already on the home screen: step 1 of the Android steps (installing it) is done.
 if (installed) { $('and-add').hidden = true; $('and-alt').hidden = true; }
+// Samsung Internet only makes a home-screen shortcut, which never shows in WhatsApp's share menu
+// (tested on an emulator; a real Galaxy may differ, and then beforeinstallprompt fires and the
+// Install now step below takes over). So: install from Chrome, or pick the file from Drive here.
+const altHTML = $('and-alt').innerHTML;
+if (isAndroid && BROWSER === 'samsung' && !installed && !inApp) {
+  $('and-how').innerHTML = ": Samsung Internet can't put it in WhatsApp's share menu, so open this page in <b>Chrome</b> and install it there.";
+  $('and-chrome').href = intentTo('com.android.chrome');
+  $('and-chrome').hidden = false;
+  $('and-alt').innerHTML = '<b>Staying in Samsung Internet?</b> Skip step 1, and in step 4 save the export to your phone instead. Then come back here, tap <b>Choose your chat export</b> and look in <b>Recent</b>, <b>Downloads</b> or <b>Drive</b>. Can\'t find it? Use Chrome: it\'s the sure way.';
+}
 const installTip = () => {
   $('installtip').hidden = !(isAndroid && installEvt && !state.sample);
   $('install-now').hidden = !(isAndroid && installEvt);
   // The browser offers its own install dialog: lead with the button, not the menu.
-  if (isAndroid && installEvt) $('and-how').innerHTML = ': tap <b>Install now</b>, then <b>Install</b>. That puts Chat Awards in WhatsApp\'s share menu.';
+  if (isAndroid && installEvt) {
+    $('and-how').innerHTML = ': tap <b>Install now</b>, then <b>Install</b>. That puts Chat Awards in WhatsApp\'s share menu.';
+    $('and-chrome').hidden = true; $('and-alt').innerHTML = altHTML;
+  }
 };
 const wasInstalled = () => {
   $('installtip').hidden = $('install-now').hidden = true;

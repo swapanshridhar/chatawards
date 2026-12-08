@@ -57,7 +57,7 @@ p{margin:0}
 .inapp{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--cream);color:var(--ink);border-bottom:2px solid var(--ink);padding:10px 44px 10px 16px;position:relative;font:500 15px/1.4 var(--t);text-align:center}
 .inapp p{margin:0;max-width:62ch}
 .inapp-or{font-size:14px}
-#install-now{display:flex;margin-top:10px}
+#install-now,#and-chrome{display:flex;width:max-content;margin-top:10px}
 .inapp .btn{background:var(--ink);color:var(--lemon);border-color:var(--ink);box-shadow:3px 3px 0 var(--tomato)}
 .inapp-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--ink);font:700 24px/1 var(--t);cursor:pointer}
 .nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);background:var(--bg);border-bottom:2px solid transparent;transition:border-color .2s}
