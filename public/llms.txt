@@ -15,9 +15,10 @@ https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 ## Privacy
 
 - There is no account and no AI model, and no chat data ever reaches a server.
-- The only thing the site stores is anonymous daily totals: chats opened, card sets
-  saved or shared, and videos made, by country. The page sends one word per event,
-  with no names, message text, IP address, ID or cookie. Sample chats are not counted.
+- The only thing the site stores is anonymous daily totals: visits, chats opened,
+  card sets saved or shared, and videos made and saved, by country. The page sends
+  one word per event, with no names, message text, IP address, ID or cookie.
+  Nothing done with the sample chat is counted.
 - The chat file is parsed in the browser. It is never uploaded, and no part of it
   is sent anywhere.
 - The Content-Security-Policy is `connect-src 'self'`, so the browser blocks
