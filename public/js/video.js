@@ -441,7 +441,8 @@ async function withRecorder(draw, total, onP, audio, actx, signal) {
 // music: add the generated soundtrack. seed: picks the beat's key and chords (the group name).
 // audioContext: an AudioContext made during the tap (needed by phones for the MediaRecorder fallback).
 // intro: { group, label, total, people } for the opening title screen (left out if not given).
-export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag = '', music = true, seed = '', audioContext = null, intro = null, signal = null, onProgress = () => {} } = {}) {
+// musicStyle: one of STYLES in music.js (Party if unknown).
+export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag = '', music = true, seed = '', musicStyle = 'party', audioContext = null, intro = null, signal = null, onProgress = () => {} } = {}) {
   // signal: an AbortSignal. Cancelling throws an AbortError and stops the encoder.
   const stop = () => { if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
   const one = cards.length === 1;
@@ -459,7 +460,7 @@ export async function makeVideo(cards, { host = '', brand = 'Chat Awards', tag =
   const endHold = 1.8;
   const { draw, total } = painter(slides, per, endHold);
   let audio = null;
-  if (music) try { audio = await renderMusic({ per, cards: slides.length, endHold, seed }); } catch { audio = null; }
+  if (music) try { audio = await renderMusic({ per, cards: slides.length, endHold, seed, style: musicStyle }); } catch { audio = null; }
   stop();
   const p = f => { stop(); onProgress(.3 + .7 * f); };
   // Best: fast WebCodecs with sound. Then real-time recording with sound. Last resort: a silent video.
