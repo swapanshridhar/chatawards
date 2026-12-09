@@ -17,11 +17,11 @@
 </p>
 
 <p align="center">
-  <img src="public/img/showcase/in/hostel-talker.webp" width="18.5%" alt="The Heartbeat card from an Indian hostel group: Arjun sent the most messages, with everyone's share">
-  <img src="public/img/showcase/us/goa-poster.webp" width="18.5%" alt="The movie poster for a US trip group, Cabo Crew: the year as a film, with every member cast in a role">
-  <img src="public/img/showcase/latam/family-ghost.webp" width="18.5%" alt="The Legend card from a Latin American family group: Tío Carlos, the quietest member, whose rare messages count most">
-  <img src="public/img/showcase/af/hostel-player-1.webp" width="18.5%" alt="A player card from an African dorm group: Sipho, rated 98, with six stats, a special move and a superpower">
-  <img src="public/img/showcase/asia/football-awards.webp" width="18.5%" alt="The awards card from an Asian football group: every award with its icon and winner">
+  <img src="docs/media/card-1-in-hostel-talker.webp" width="19%" alt="The Heartbeat card from an Indian hostel group: Arjun sent the most messages, with everyone's share">
+  <img src="docs/media/card-2-us-goa-poster.webp" width="19%" alt="The movie poster for a US trip group, Cabo Crew: the year as a film, with every member cast in a role">
+  <img src="docs/media/card-3-latam-family-ghost.webp" width="19%" alt="The Legend card from a Latin American family group: Tío Carlos, the quietest member, whose rare messages count most">
+  <img src="docs/media/card-4-af-hostel-player-1.webp" width="19%" alt="A player card from an African dorm group: Sipho, rated 98, with six stats, a special move and a superpower">
+  <img src="docs/media/card-5-asia-football-awards.webp" width="19%" alt="The awards card from an Asian football group: every award with its icon and winner">
 </p>
 
 <p align="center"><sub>Every screen and card here shows a made-up group. Example groups and names change with the visitor's region: India, the US, Europe, Latin America, the Middle East, Africa and the rest of Asia.</sub></p>

@@ -1,5 +1,8 @@
 // Retakes the three phone screenshots at the top of the README (docs/media/phone-*.png):
 // the landing page, the export steps and the cards, on a 390px-wide phone at 2x, India region.
+// Then frames the example cards in the second row (docs/media/card-*.webp): a cream sticker border,
+// rounded corners, a soft shadow and clear space around each, so dark cards don't run together
+// on GitHub's dark theme. A README can't use CSS, so the frame is part of the image.
 // Usage: node tools/render-readme.mjs   (after changing the page or the cards)
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -39,5 +42,26 @@ await page.click('#step3done');
 // A whole card, footer and all.
 await place('#scroller', 84); await shot('phone-3-cards.png');
 
+// The example cards, in README order.
+const CARDS = ['in/hostel-talker', 'us/goa-poster', 'latam/family-ghost', 'af/hostel-player-1', 'asia/football-awards'];
+const framed = await page.evaluate(async list => {
+  const out = [];
+  for (const src of list) {
+    const img = new Image(); img.src = `/img/showcase/${src}.webp`; await img.decode();
+    const pad = 34, edge = 14, w = img.width + 2 * (pad + edge), h = img.height + 2 * (pad + edge);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    // The sticker: cream border with a soft shadow under it, on a see-through background.
+    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 22; x.shadowOffsetY = 6;
+    x.fillStyle = '#fff6d8'; x.beginPath(); x.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, 40); x.fill();
+    x.shadowColor = 'transparent';
+    x.save(); x.beginPath(); x.roundRect(pad + edge, pad + edge, img.width, img.height, 28); x.clip();
+    x.drawImage(img, pad + edge, pad + edge); x.restore();
+    out.push(c.toDataURL('image/webp', .88));
+  }
+  return out;
+}, CARDS);
+for (const [i, url] of framed.entries()) await writeFile(OUT + `card-${i + 1}-${CARDS[i].replace('/', '-')}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+
 await browser.close(); server.close();
-console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png and phone-3-cards.png.');
+console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png, phone-3-cards.png and the framed cards (card-*.webp).');
