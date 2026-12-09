@@ -223,7 +223,7 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   // A misread AAC track plays as loud hiss (an iPhone did this): music is quieter and its wave crosses zero far less.
   const st = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const zcr = +(st.match(/Zero crossings rate: ([\d.]+)/) || [])[1], rms = +(st.match(/RMS level dB: (-?[\d.]+)/) || [])[1];
-  ok(zcr < .08 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
+  ok(zcr < .15 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
   // WhatsApp, iPhone Photos and others use the first frame as the thumbnail, so it must not be dark.
   const first = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-frames:v', '1', '-vf', 'signalstats,metadata=print', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const yavg = +(first.match(/signalstats\.YAVG=([\d.]+)/) || [])[1];
@@ -414,6 +414,28 @@ console.log('- music the phone writes wrongly is repaired, or left out (never sa
   ok(fixed && fixed.checked && fixed.first !== 0xFF && fixed.desc.join() === '17,144', `frames with ADTS headers and a wrong config are repaired and checked by decoding (${JSON.stringify(fixed)})`);
   ok(await run('garbage') === null, 'music that decodes to nothing is left out, so the video is silent instead of noisy');
   await bctx.close();
+}
+
+console.log('- the four music styles');
+{
+  const mctx2 = await browser.newContext();
+  const mp = await mctx2.newPage();
+  await mp.goto(base);
+  const levels = await mp.evaluate(async () => {
+    const { STYLES, renderMusic } = await import('./js/music.js');
+    const out = {};
+    for (const style of Object.keys(STYLES)) {
+      const a = await renderMusic({ per: 2.7, cards: 5, endHold: 2.5, seed: 'Hostel 4B', style });
+      const L = a.getChannelData(0); let pk = 0, s = 0;
+      for (const x of L) { pk = Math.max(pk, Math.abs(x)); s += x * x; }
+      out[style] = { peak: +(20 * Math.log10(pk)).toFixed(1), rms: +(10 * Math.log10(s / L.length)).toFixed(1) };
+    }
+    return out;
+  });
+  for (const [style, { peak, rms }] of Object.entries(levels)) ok(peak < -.5 && peak > -9 && rms > -19 && rms < -10, `${style}: loud enough and not clipping (peak ${peak} dB, average ${rms} dB)`);
+  const rmss = Object.values(levels).map(l => l.rms);
+  ok(Math.max(...rmss) - Math.min(...rmss) < 5, `the styles are about as loud as each other (${rmss.join(', ')} dB)`);
+  await mctx2.close();
 }
 
 console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');

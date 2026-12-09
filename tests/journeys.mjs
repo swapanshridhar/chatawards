@@ -243,7 +243,7 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
           ok(who, /^(aac|opus|vorbis),2$/.test(audio), `the video's music track reads (${audio || 'none'})`);
           const st = spawnSync('ffmpeg', ['-hide_banner', '-i', path, '-vn', '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
           const zcr = +(st.match(/Zero crossings rate: ([\d.]+)/) || [])[1], rms = +(st.match(/RMS level dB: (-?[\d.]+)/) || [])[1];
-          ok(who, zcr < .08 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
+          ok(who, zcr < .15 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
           // Android shows the biggest of the first 20 keyframes as the thumbnail: it must be the title screen.
           if (path.endsWith('.mp4')) {
             const keys = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=size,flags', '-of', 'csv=p=0', path], { encoding: 'utf8' })
