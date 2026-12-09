@@ -105,7 +105,7 @@ Technical notes:
 
 - **The browser enforces the privacy promise.** The site sends `Content-Security-Policy: connect-src 'self'`, so the page can't connect to any other address. Anyone can check this in the response headers.
 - **Big exports stay out of memory.** A "with media" export can be several GB. The zip's directory is read from the end of the file, and only the chat text is pulled out.
-- **Videos are made on the device.** H.264 at 720x1280 through WebCodecs, with a MediaRecorder fallback, and music generated in the browser instead of an audio file.
+- **Videos are made on the device.** H.264 at 720x1280 through WebCodecs, with a MediaRecorder fallback, and music generated in the browser instead of an audio file, in four styles (party beat, dhol, arcade, comedy) picked to suit the chat.
 - **A test checks the tone.** It reads every card in all seven regions and fails if any card shows a word that puts someone down.
 
 ## Licence

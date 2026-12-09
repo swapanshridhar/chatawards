@@ -38,7 +38,8 @@ https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 - The year as a movie poster, a school report card, a shop receipt or a
   nutrition label.
 - A 720x1280 H.264 MP4 with music generated in the browser, encoded on the
-  device with WebCodecs (MediaRecorder where WebCodecs is missing).
+  device with WebCodecs (MediaRecorder where WebCodecs is missing). The music
+  comes in four styles (party beat, dhol, arcade, comedy), picked to suit the chat.
 
 ## Tone
 
