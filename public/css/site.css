@@ -476,13 +476,13 @@ p{margin:0}
 .by p:first-child{font-weight:700}
 .social{display:flex;flex-wrap:wrap;gap:14px}
 .byline .me{font-weight:700}
-/* The maker's photo: a circle with a sticker-style ring. In the footer it sits under "Starring your group."
-   and beside the name and the links, as tall as both lines (phones and laptops alike). */
+/* The maker's photo: a circle with a sticker-style ring. In the footer it sits on the left, centred against
+   three left-aligned lines: "Starring your group.", "Built with ❤️ by …" and the links (phones and laptops alike). */
 .author-pic{width:56px;height:56px;border-radius:50%;border:2px solid currentColor;object-fit:cover;flex:none}
-.byline:has(.author-pic){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:12px;row-gap:2px}
-.byline:has(.author-pic) .star{grid-column:1/-1;margin-bottom:8px}
-.byline .author-pic{grid-row:2/span 2}
-.byline:has(.author-pic) .built,.byline:has(.author-pic) .me{text-align:left}
+.byline:has(.author-pic){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:12px;row-gap:2px;text-align:left}
+.byline:has(.author-pic) > :not(.author-pic){grid-column:2}
+.byline .author-pic{grid-column:1;grid-row:1/span 3;align-self:center}
+.byline:has(.author-pic) .star{text-align:center} /* the tagline centred over the name and the links */
 .built-by{display:flex;gap:14px;align-items:center;margin-top:22px}
 /* Never split the name or the links group; on phones give each part its own line. */
 .byline .built,.byline .me{white-space:nowrap}
