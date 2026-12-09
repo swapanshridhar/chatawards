@@ -504,7 +504,7 @@ const vidPreview = blob => {
   return v;
 };
 // Something is made: a preview, Download (always works) and Share (where this device can share files).
-function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip', kind = 'image' } = {}) {
+function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip', kind = 'image', silent = false } = {}) {
   const wrap = document.createElement('div'); wrap.className = 'ready';
   if (preview) wrap.appendChild(preview);
   if (kind === 'video') { // say where it goes, so the next tap is obvious
@@ -512,6 +512,7 @@ function ready(title, files, { preview = null, zipName = 'chatawards-cards.zip',
     g.textContent = files[0].name.endsWith('.webm')
       ? 'This browser can only make a WebM video, which WhatsApp and Instagram may not accept. For an MP4 you can post anywhere, make it in Chrome.'
       : shareCapable ? 'Tap Share and post it to your WhatsApp Status, send it to the group, or post it as a Reel.' : 'Download it, then post it to your WhatsApp Status, send it to the group, or post it as a Reel.';
+    if (silent) g.textContent += " This phone couldn't add the music properly, so the video has no sound.";
     wrap.appendChild(g);
   }
   const note = document.createElement('p'); note.className = 'small'; note.setAttribute('role', 'status');
@@ -634,7 +635,7 @@ async function makeVid(out) {
     const slug = (state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group';
     const f = new File([v.blob], `chatawards-${slug}-${state.style}.${v.ext}`, { type: v.blob.type });
     out('');
-    ready('Your video is ready', [f], { preview: vidPreview(f), kind: 'video' });
+    ready('Your video is ready', [f], { preview: vidPreview(f), kind: 'video', silent: music && !v.audio });
     track('video');
   } catch (e) {
     if (e && e.name === 'AbortError') out('Video cancelled.');

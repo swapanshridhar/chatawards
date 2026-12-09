@@ -141,7 +141,7 @@ function painter(slides, per, endHold) {
 }
 
 // Picks an audio codec the browser can encode: AAC plays everywhere; Opus is the fallback (e.g. Linux).
-async function audioConfig(audio) {
+export async function audioConfig(audio) {
   if (!audio || typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
   for (const [codec, kind] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
     const c = { codec, sampleRate: audio.sampleRate, numberOfChannels: 2, bitrate: 160000 };
@@ -153,7 +153,8 @@ async function audioConfig(audio) {
 // The AAC setup the MP4 needs is the short AudioSpecificConfig. Safari (WebKit) hands over a whole
 // ES descriptor around it instead, which made its videos' music unreadable: take the config out of it.
 export function aacConfig(desc) {
-  const b = desc instanceof Uint8Array ? desc : ArrayBuffer.isView(desc) ? new Uint8Array(desc.buffer, desc.byteOffset, desc.byteLength) : new Uint8Array(desc);
+  let b = desc instanceof Uint8Array ? desc : ArrayBuffer.isView(desc) ? new Uint8Array(desc.buffer, desc.byteOffset, desc.byteLength) : new Uint8Array(desc);
+  if (b[0] === 0 && b[4] === 0x03) b = b.subarray(4); // the esds box's version and flags came along too
   if (b[0] !== 0x03) return b; // already the bare config
   const len = i => { let n = 0, k = 0; do { n = n * 128 + (b[i + k] & 0x7f); } while (b[i + k++] & 0x80 && k < 4); return [n, k]; };
   let i = 1; const [, l3] = len(i); i += l3; // ES_Descriptor
@@ -168,27 +169,104 @@ export function aacConfig(desc) {
   return b.slice(i + 1 + l5, i + 1 + l5 + n);
 }
 
-async function encodeAudio(audio, cfg, muxer) {
-  let failed = null;
-  const fix = meta => {
-    const d = meta && meta.decoderConfig;
-    if (!d || !d.description || !String(d.codec).startsWith('mp4a')) return meta;
-    const asc = aacConfig(d.description);
-    return asc ? { ...meta, decoderConfig: { ...d, description: asc } } : meta;
-  };
-  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, fix(meta)), error: e => { failed = e; } });
+const AAC_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+// The AAC-LC config written out from the settings themselves, for when the encoder's own is wrong.
+export function lcConfig(sampleRate, channels) {
+  const f = AAC_RATES.indexOf(sampleRate);
+  return f < 0 ? null : new Uint8Array([2 << 3 | f >> 1, (f & 1) << 7 | channels << 3]);
+}
+// Looks like an AudioSpecificConfig: AAC (LC or HE), a known sample rate, mono or stereo.
+export const isAacConfig = b => !!b && b.length >= 2 && b.length <= 8 && [2, 5, 29].includes(b[0] >> 3)
+  && ((b[0] & 7) << 1 | b[1] >> 7) < 13 && [1, 2].includes(b[1] >> 3 & 15);
+// One AAC frame without its ADTS header (an MP4 wants the bare frame; a header left in plays as noise).
+export function bareAac(b) {
+  if (b.length < 9 || b[0] !== 0xFF || (b[1] & 0xF6) !== 0xF0) return b;
+  if (((b[3] & 3) << 11 | b[4] << 3 | b[5] >> 5) !== b.length) return b; // not exactly one ADTS frame
+  return b.subarray(b[1] & 1 ? 7 : 9);
+}
+
+// Encodes the music; fmt is how the samples are handed over ('f32-planar', or 's16' as a second try).
+async function encodeChunks(audio, cfg, fmt) {
+  const chunks = []; let dc = null, failed = null;
+  const enc = new AudioEncoder({
+    output: (chunk, meta) => {
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+      chunks.push({ data, ts: chunk.timestamp, dur: chunk.duration });
+      if (!dc && meta && meta.decoderConfig) dc = meta.decoderConfig;
+    },
+    error: e => { failed = e; } });
   enc.configure(cfg);
   const L = audio.getChannelData(0), R = audio.getChannelData(1), sr = audio.sampleRate, N = 1024;
   for (let i = 0; i < L.length; i += N) {
     if (failed) throw failed;
-    const n = Math.min(N, L.length - i), data = new Float32Array(n * 2);
-    data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
-    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / sr), data });
+    const n = Math.min(N, L.length - i);
+    let data;
+    if (fmt === 's16') {
+      data = new Int16Array(n * 2);
+      for (let k = 0; k < n; k++) { data[2 * k] = Math.max(-1, Math.min(1, L[i + k])) * 32767; data[2 * k + 1] = Math.max(-1, Math.min(1, R[i + k])) * 32767; }
+    } else { data = new Float32Array(n * 2); data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n); }
+    const ad = new AudioData({ format: fmt, sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / sr), data });
     enc.encode(ad); ad.close();
     if (enc.encodeQueueSize > 50) await new Promise(r => setTimeout(r, 2));
   }
   await within(enc.flush(), STALL_MS); enc.close();
   if (failed) throw failed;
+  if (chunks.length && chunks[0].data[0] === 0xFF) for (const c of chunks) c.data = bareAac(c.data);
+  return { chunks, dc: { codec: cfg.codec, sampleRate: cfg.sampleRate, numberOfChannels: 2, ...(dc || {}) } };
+}
+
+// Loudness and how often the wave crosses zero: music is low on both, noise from a misread track is high.
+export function soundStats(x) {
+  let s = 0, z = 0;
+  for (let i = 0; i < x.length; i++) { s += x[i] * x[i]; if (i && (x[i] >= 0) !== (x[i - 1] >= 0)) z++; }
+  return { rms: Math.sqrt(s / (x.length || 1)), zcr: z / (x.length || 1) };
+}
+export const soundsLike = (got, ref) => got.rms < ref.rms * 3 + .02 && got.rms > ref.rms / 4 && got.zcr < ref.zcr * 2 + .02;
+
+// Plays the first seconds back through this device's own decoder, set up exactly as the MP4 will be,
+// and compares them with the music: 'yes', 'no' (it decodes to noise), or 'unknown' (can't check here).
+async function soundsRight(chunks, dc, description, ref) {
+  if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') return 'unknown';
+  const conf = { codec: dc.codec, sampleRate: dc.sampleRate, numberOfChannels: dc.numberOfChannels, ...(description ? { description } : {}) };
+  try { if (!(await AudioDecoder.isConfigSupported(conf)).supported) return 'unknown'; } catch { return 'unknown'; }
+  const got = []; let n = 0, dec;
+  try {
+    dec = new AudioDecoder({ output: a => { try { const x = new Float32Array(a.numberOfFrames); a.copyTo(x, { planeIndex: 0, format: 'f32-planar' }); got.push(x); n += x.length; } catch { /* unreadable frame */ } a.close(); }, error: () => {} });
+    dec.configure(conf);
+    for (const c of chunks.slice(0, 200)) dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: c.ts, duration: c.dur || undefined, data: c.data }));
+    await within(dec.flush(), STALL_MS);
+  } catch { /* judged on what came out */ } finally { try { dec && dec.close(); } catch { /* closed */ } }
+  if (!n) return 'no'; // the decoder took the setup but couldn't read a single frame
+  const y = new Float32Array(n); let o = 0;
+  for (const x of got) { y.set(x, o); o += x.length; }
+  return soundsLike(soundStats(y), soundStats(ref.subarray(0, Math.min(ref.length, n)))) ? 'yes' : 'no';
+}
+
+// The music as MP4-ready chunks plus the setup that plays them, checked on this device first.
+// null when every way of writing it decodes to noise here: then the video is made without music.
+export async function musicTrack(audio, ac) {
+  const ref = audio.getChannelData(0);
+  let fallback = null;
+  for (const fmt of ['f32-planar', 's16']) {
+    let enc;
+    try { enc = await encodeChunks(audio, ac.cfg, fmt); } catch (e) { if (fmt === 'f32-planar') continue; throw e; }
+    const { chunks, dc } = enc;
+    if (!chunks.length) continue;
+    const descs = [];
+    if (ac.kind === 'aac') {
+      const parsed = dc.description ? aacConfig(dc.description) : null, made = lcConfig(dc.sampleRate, dc.numberOfChannels);
+      // The encoder's own config first, unless its sample rate or channels disagree with what it reported.
+      const order = isAacConfig(parsed) && made && (parsed[0] & 7) === (made[0] & 7) && parsed[1] >> 3 === made[1] >> 3 ? [parsed, made] : [made, parsed];
+      for (const d of order) if (isAacConfig(d) && !descs.some(x => x.join() === d.join())) descs.push(d);
+    } else descs.push(dc.description || null);
+    for (const d of descs) {
+      const v = await soundsRight(chunks, dc, d, ref);
+      if (v === 'yes') return { chunks, dc, description: d, checked: true };
+      if (v === 'unknown' && !fallback) fallback = { chunks, dc, description: d, checked: false };
+    }
+    if (fallback) return fallback; // couldn't check on this device: keep the usual setup
+  }
+  return null;
 }
 
 const STALL_MS = 8000;
@@ -229,11 +307,13 @@ async function withWebCodecs(draw, total, onP, audio) {
   if (!pick) return null;
   const [cfg, kind] = pick;
   const M = await loadScript(new URL('../vendor/mp4-muxer-5.2.2.js', import.meta.url).href, 'Mp4Muxer');
+  const track = ac ? await musicTrack(audio, ac) : null;
   const target = new M.ArrayBufferTarget();
   const muxer = new M.Muxer({ target, video: { codec: kind, width: W, height: H, frameRate: FPS },
-    ...(ac ? { audio: { codec: ac.kind, numberOfChannels: 2, sampleRate: audio.sampleRate } } : {}),
+    ...(track ? { audio: { codec: ac.kind, numberOfChannels: track.dc.numberOfChannels, sampleRate: track.dc.sampleRate } } : {}),
     fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
-  if (ac) await encodeAudio(audio, ac.cfg, muxer);
+  if (track) track.chunks.forEach((c, i) => muxer.addAudioChunkRaw(c.data, 'key', c.ts, c.dur,
+    i ? undefined : { decoderConfig: { ...track.dc, ...(track.description ? { description: track.description } : {}) } }));
   let failed = null;
   const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; } });
   enc.configure(cfg);
@@ -259,7 +339,7 @@ async function withWebCodecs(draw, total, onP, audio) {
   enc.close();
   if (failed) throw failed;
   muxer.finalize();
-  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: kind, audio: ac ? ac.kind : '' };
+  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: kind, audio: track ? ac.kind : '', checked: !!(track && track.checked) };
 }
 
 // Whether this browser will most likely make an MP4. Otherwise it is a WebM (Firefox), which WhatsApp
