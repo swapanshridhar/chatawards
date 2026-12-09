@@ -6,7 +6,7 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { serve } from '../tools/serve.mjs';
 import { makeChat, GROUPS } from '../public/js/sample.js';
 
@@ -241,6 +241,9 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
           ok(who, secs > 15 && secs < 40, `the video has its length (${secs.toFixed ? secs.toFixed(1) : secs} s)`);
           const audio = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name,channels', '-of', 'csv=p=0', path], { encoding: 'utf8' }).trim();
           ok(who, /^(aac|opus|vorbis),2$/.test(audio), `the video's music track reads (${audio || 'none'})`);
+          const st = spawnSync('ffmpeg', ['-hide_banner', '-i', path, '-vn', '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
+          const zcr = +(st.match(/Zero crossings rate: ([\d.]+)/) || [])[1], rms = +(st.match(/RMS level dB: (-?[\d.]+)/) || [])[1];
+          ok(who, zcr < .08 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
         } catch (e) { if (e.code !== 'ENOENT') ok(who, false, 'ffprobe could not read the video: ' + e.message); }
         if (f && f.endsWith('.webm')) ok(who, /WebM[\s\S]*Chrome/.test(await $('.ready').innerText()), 'a WebM video comes with a note that WhatsApp may not take it, and to use Chrome');
         if (await $('#mdone').isVisible()) await $('#mdone').click();

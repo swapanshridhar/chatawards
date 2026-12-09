@@ -4,13 +4,49 @@ import assert from 'node:assert/strict';
 
 globalThis.window ||= globalThis;
 globalThis.document ||= { createElement: () => ({}) };
-const { aacConfig, webmWithDuration } = await import('../public/js/video.js');
+const { aacConfig, lcConfig, isAacConfig, bareAac, soundStats, soundsLike, webmWithDuration } = await import('../public/js/video.js');
 
 test('the AAC config is taken out of the ES descriptor Safari gives', () => {
   const safari = new Uint8Array([3, 128, 128, 128, 34, 0, 0, 0, 4, 128, 128, 128, 20, 64, 20, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 128, 128, 128, 2, 17, 144, 6, 128, 128, 128, 1, 2]);
   assert.deepEqual([...aacConfig(safari)], [0x11, 0x90], 'AAC-LC, 48 kHz, stereo');
   assert.deepEqual([...aacConfig(safari.buffer)], [0x11, 0x90]);
   assert.deepEqual([...aacConfig(new Uint8Array([0x11, 0x90]))], [0x11, 0x90], 'a bare config (Chrome) is kept as it is');
+});
+
+test('the AAC config also comes out of a descriptor that kept the esds version and flags', () => {
+  const box = new Uint8Array([0, 0, 0, 0, 3, 25, 0, 0, 0, 4, 17, 64, 21, 0, 0, 0, 0, 2, 113, 0, 0, 2, 113, 0, 5, 2, 18, 16, 6, 1, 2]);
+  assert.deepEqual([...aacConfig(box)], [0x12, 0x10], 'AAC-LC, 44.1 kHz, stereo');
+});
+
+test('an AAC-LC config can be written from the settings, and told apart from anything else', () => {
+  assert.deepEqual([...lcConfig(48000, 2)], [0x11, 0x90]);
+  assert.deepEqual([...lcConfig(44100, 2)], [0x12, 0x10]);
+  assert.equal(lcConfig(12345, 2), null);
+  assert.ok(isAacConfig(new Uint8Array([0x11, 0x90])) && isAacConfig(new Uint8Array([0x12, 0x10])));
+  assert.ok(!isAacConfig(new Uint8Array([0, 0, 0, 0, 3])), 'esds bytes are not a config');
+  assert.ok(!isAacConfig(new Uint8Array([3, 128])) && !isAacConfig(null));
+});
+
+test('an ADTS header is taken off an AAC frame, and a bare frame is left alone', () => {
+  const body = [0x21, 0x10, 0x05, 0x00, 0xa0, 0x19, 0x33];
+  const len = 7 + body.length;
+  const adts = new Uint8Array([0xFF, 0xF1, 0x4C, 0x80 | len >> 11, len >> 3 & 0xFF, (len & 7) << 5 | 0x1F, 0xFC, ...body]);
+  assert.deepEqual([...bareAac(adts)], body);
+  assert.deepEqual([...bareAac(new Uint8Array(body))], body);
+  const wrongLength = adts.slice(); wrongLength[4] = 0;
+  assert.equal(bareAac(wrongLength).length, adts.length, 'a frame that only starts like ADTS is kept whole');
+});
+
+test('music and noise are told apart', () => {
+  const sr = 48000, music = new Float32Array(sr * 2), noise = new Float32Array(sr * 2);
+  let r = 1; const rnd = () => ((r = Math.imul(r, 48271) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < music.length; i++) { const t = i / sr; music[i] = .3 * Math.sin(2 * Math.PI * 55 * t) + .1 * Math.sin(2 * Math.PI * 440 * t); noise[i] = 3 * rnd(); }
+  const m = soundStats(music), n = soundStats(noise);
+  assert.ok(m.zcr < .03 && n.zcr > .3, `zero crossings ${m.zcr} vs ${n.zcr}`);
+  assert.ok(soundsLike(m, m), 'music decoded back is like the music');
+  assert.ok(soundsLike(soundStats(music.map(x => x * .7)), m), 'a bit quieter after encoding is fine');
+  assert.ok(!soundsLike(n, m), 'loud hiss is not the music');
+  assert.ok(!soundsLike(soundStats(new Float32Array(sr)), m), 'silence is not the music');
 });
 
 // A tiny WebM like MediaRecorder writes: EBML header, then a Segment of unknown size with an Info

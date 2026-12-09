@@ -220,6 +220,10 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const peak = parseFloat((vol.match(/max_volume: (-?[\d.]+) dB/) || [])[1]);
   ok(peak > -12 && peak < 0, `music is audible and not clipping (peak ${peak} dB)`);
+  // A misread AAC track plays as loud hiss (an iPhone did this): music is quieter and its wave crosses zero far less.
+  const st = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-vn', '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
+  const zcr = +(st.match(/Zero crossings rate: ([\d.]+)/) || [])[1], rms = +(st.match(/RMS level dB: (-?[\d.]+)/) || [])[1];
+  ok(zcr < .08 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
   // WhatsApp, iPhone Photos and others use the first frame as the thumbnail, so it must not be dark.
   const first = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-frames:v', '1', '-vf', 'signalstats,metadata=print', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const yavg = +(first.match(/signalstats\.YAVG=([\d.]+)/) || [])[1];
@@ -376,6 +380,34 @@ console.log('- a browser that can only make WebM (like Firefox on Android)');
   } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the WebM: ' + e.message); }
   ok((await wp.locator('.ready [role=status]').innerText()).includes('Once your browser saves it'), 'the download note does not claim it is saved before the browser saves it');
   await wctx.close();
+}
+
+console.log('- music the phone writes wrongly is repaired, or left out (never saved as noise)');
+{
+  // An iPhone once saved its music as loud hiss. Act out what a phone's encoder might do wrong.
+  const broken = {
+    adts: (d, meta) => { const len = d.length + 7; return [new Uint8Array([0xFF, 0xF1, 0x4C, 0x80 | len >> 11, len >> 3 & 0xFF, (len & 7) << 5 | 0x1F, 0xFC, ...d]),
+      meta && meta.decoderConfig ? { decoderConfig: { ...meta.decoderConfig, description: new Uint8Array([0, 0, 0, 0, 3, 25, 0, 0, 0, 4, 17, 64, 21, 0, 0, 0, 0, 2, 113, 0, 0, 2, 113, 0, 5, 2, 18, 16, 6, 1, 2]) } } : meta]; },
+    garbage: (d, meta, ts) => [d.map((_, i) => (i * 73 + ts) & 255), meta],
+  };
+  const bctx = await browser.newContext();
+  const bp = await bctx.newPage();
+  await bp.goto(base);
+  const run = kind => bp.evaluate(async ([kind, src]) => {
+    const fault = eval(src), E = window.__E || (window.__E = window.AudioEncoder);
+    window.AudioEncoder = class extends E { constructor(init) { super({ ...init, output: (chunk, meta) => {
+      const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+      const [data, m] = fault(d, meta, chunk.timestamp);
+      init.output(new EncodedAudioChunk({ type: chunk.type, timestamp: chunk.timestamp, duration: chunk.duration, data }), m); } }); } };
+    const { renderMusic } = await import('./js/music.js'), v = await import('./js/video.js');
+    const audio = await renderMusic({ per: 2.7, cards: 4, endHold: 2, seed: kind });
+    const t = await v.musicTrack(audio, await v.audioConfig(audio));
+    return t && { checked: t.checked, first: t.chunks[0].data[0], desc: [...t.description] };
+  }, [kind, broken[kind].toString()]);
+  const fixed = await run('adts');
+  ok(fixed && fixed.checked && fixed.first !== 0xFF && fixed.desc.join() === '17,144', `frames with ADTS headers and a wrong config are repaired and checked by decoding (${JSON.stringify(fixed)})`);
+  ok(await run('garbage') === null, 'music that decodes to nothing is left out, so the video is silent instead of noisy');
+  await bctx.close();
 }
 
 console.log('- regions: the site as seen from each part of the world (real time zone, no ?region)');
