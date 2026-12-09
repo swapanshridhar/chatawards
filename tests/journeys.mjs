@@ -244,6 +244,15 @@ for (const J of JOURNEYS.filter(j => !only || j.name.includes(only))) {
           const st = spawnSync('ffmpeg', ['-hide_banner', '-i', path, '-vn', '-af', 'astats', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
           const zcr = +(st.match(/Zero crossings rate: ([\d.]+)/) || [])[1], rms = +(st.match(/RMS level dB: (-?[\d.]+)/) || [])[1];
           ok(who, zcr < .08 && rms < -3, `the music decodes as music, not noise (zero crossings ${zcr}, ${rms} dB)`);
+          // Android shows the biggest of the first 20 keyframes as the thumbnail: it must be the title screen.
+          if (path.endsWith('.mp4')) {
+            const keys = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=size,flags', '-of', 'csv=p=0', path], { encoding: 'utf8' })
+              .trim().split('\n').map(l => l.split(',')).filter(([, fl]) => fl && fl.includes('K')).map(([n]) => +n).slice(0, 20);
+            const msg = `the title screen is the keyframe Android picks as the thumbnail (${keys.length} keyframe(s): ${keys.slice(0, 4).join(', ')} bytes)`;
+            // Firefox's encoder adds keyframes of its own (about one a second) and a page can't stop it.
+            if (/firefox/.test(who)) console.log(`  [${who}] note: ${keys[0] === Math.max(...keys) ? '' : 'not '}${msg}`);
+            else ok(who, keys.length > 0 && keys[0] === Math.max(...keys), msg);
+          }
         } catch (e) { if (e.code !== 'ENOENT') ok(who, false, 'ffprobe could not read the video: ' + e.message); }
         if (f && f.endsWith('.webm')) ok(who, /WebM[\s\S]*Chrome/.test(await $('.ready').innerText()), 'a WebM video comes with a note that WhatsApp may not take it, and to use Chrome');
         if (await $('#mdone').isVisible()) await $('#mdone').click();

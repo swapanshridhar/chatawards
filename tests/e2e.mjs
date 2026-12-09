@@ -228,6 +228,12 @@ try { // check the file with ffprobe when it's installed (test Chromium can't pl
   const first = spawnSync('ffmpeg', ['-hide_banner', '-i', vidPath, '-frames:v', '1', '-vf', 'signalstats,metadata=print', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
   const yavg = +(first.match(/signalstats\.YAVG=([\d.]+)/) || [])[1];
   ok(yavg > 100, `the first frame (the thumbnail apps show) is the title screen, not black (brightness ${Math.round(yavg)})`);
+  // Android shows the biggest of the first 20 keyframes as the thumbnail: it must be the title screen.
+  if (vidPath.endsWith('.mp4')) {
+    const keys = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=size,flags', '-of', 'csv=p=0', vidPath], { encoding: 'utf8' })
+      .trim().split('\n').map(l => l.split(',')).filter(([, fl]) => fl && fl.includes('K')).map(([n]) => +n).slice(0, 20);
+    ok(keys.length > 0 && keys[0] === Math.max(...keys), `the title screen is the keyframe Android picks as the thumbnail (${keys.length} keyframe(s): ${keys.slice(0, 4).join(', ')} bytes)`);
+  }
 } catch (e) { if (e.code !== 'ENOENT') ok(false, 'ffprobe could not read the video: ' + e.message); else console.log('  (ffprobe not installed, skipped playback check)'); }
 await page.click('#mdone');
 ok(await page.evaluate(() => window.__pauses) >= 3, 'closing the video dialog pauses the preview too');
