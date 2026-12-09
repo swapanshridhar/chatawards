@@ -324,7 +324,9 @@ async function withWebCodecs(draw, total, onP, audio) {
       if (failed) throw failed;
       draw(x, f);
       const frame = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
-      enc.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+      // Only the title screen is a keyframe: Android (and apps that use its thumbnails, like WhatsApp)
+      // shows the biggest of the first keyframes as the thumbnail, and a busy card would beat the title.
+      enc.encode(frame, { keyFrame: f === 0 });
       frame.close();
       // Wait for the encoder to catch up, but never forever: a stalled encoder ends in an error.
       for (let waited = 0; enc.encodeQueueSize > 6; waited += 5) {
