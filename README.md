@@ -4,7 +4,7 @@
 
 <h1 align="center">Chat Awards</h1>
 
-<p align="center"><b>Your group chat's awards. Everyone wins something.</b></p>
+<p align="center"><b>Your WhatsApp group's awards. Everyone wins something.</b></p>
 
 <h3 align="center"><a href="https://chatawards.lol">👉 Try it free at chatawards.lol</a></h3>
 

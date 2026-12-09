@@ -115,7 +115,7 @@ await page.evaluate(({ a, b, c, year }) => {
   el.innerHTML = `
   <div style="position:absolute;left:72px;top:70px;width:560px">
     <div style="display:flex;align-items:center;gap:12px;font:800 34px Unbounded"><img src="img/mark.svg" width="58" height="58" alt="">Chat Awards</div>
-    <div style="font:800 66px/1.02 Unbounded;letter-spacing:-.02em;margin-top:46px">Your group chat's ${year} awards.</div>
+    <div style="font:800 58px/1.04 Unbounded;letter-spacing:-.02em;margin-top:46px">Your WhatsApp group's ${year} awards.</div>
     <div style="font:700 28px/1.3 Figtree;margin-top:28px">Who talks too much. Who ghosts. Everyone wins something.</div>
     <div style="display:inline-block;font:800 22px Figtree;margin-top:30px;background:#16130d;color:#ffe14d;border-radius:999px;padding:12px 22px">Free. Private. No sign-up.</div>
   </div>
