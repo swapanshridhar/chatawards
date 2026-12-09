@@ -627,9 +627,13 @@ async function makeVid(out) {
   try {
     const { makeVideo } = await import('./video.js');
     const { pickForVideo } = await import('./highlights.js');
+    const { STYLES, pickStyle } = await import('./music.js');
+    const forced = new URLSearchParams(location.search).get('music'); // ?music=dhol, for testing each style
     // Count names on the real cards even when Hide names is on, so nobody is left out by accident.
     const named = state.blur && state.style === 'stories' ? buildCards(S, { group: state.group || 'Our group', host: SITE.display, me: state.me }) : CARDS;
-    const v = await makeVideo(pickForVideo(state.style, CARDS, S, state.me, named), { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext, signal: j.signal,
+    const v = await makeVideo(pickForVideo(state.style, CARDS, S, state.me, named), { host: SITE.display, brand: SITE.name, tag: SITE.instagram, music, seed: state.group, audioContext,
+      // The music suits the chat: Hinglish, slang, good-morning groups and busy chats each lean to a style.
+      musicStyle: forced in STYLES ? forced : pickStyle({ hi: S.hi, young: S.young, grown: S.grown, perDay: S.perDay, region }, state.group), signal: j.signal,
       intro: { group: state.group || 'Our group', label: S.label, total: S.total, people: S.people.length },
       onProgress: p => j.set(p, p < .3 ? 'Drawing the cards…' : `Putting it together… ${Math.round(p * 100)}%`) });
     const slug = (state.group || 'group').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'group';
