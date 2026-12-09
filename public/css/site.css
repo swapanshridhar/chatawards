@@ -476,19 +476,19 @@ p{margin:0}
 .by p:first-child{font-weight:700}
 .social{display:flex;flex-wrap:wrap;gap:14px}
 .byline .me{font-weight:700}
-/* The maker's photo: a small circle with a sticker-style ring, before "Built with". */
-.author-pic{width:36px;height:36px;border-radius:50%;border:2px solid currentColor;object-fit:cover;vertical-align:middle;margin:-4px 8px 0 0}
-.built-by{display:flex;gap:14px;align-items:center}
-.built-by .author-pic{width:56px;height:56px;margin:0;flex:none}
+/* The maker's photo: a circle with a sticker-style ring. In the footer it sits under "Starring your group."
+   and beside the name and the links, as tall as both lines (phones and laptops alike). */
+.author-pic{width:56px;height:56px;border-radius:50%;border:2px solid currentColor;object-fit:cover;flex:none}
+.byline:has(.author-pic){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:12px;row-gap:2px}
+.byline:has(.author-pic) .star{grid-column:1/-1;margin-bottom:8px}
+.byline .author-pic{grid-row:2/span 2}
+.byline:has(.author-pic) .built,.byline:has(.author-pic) .me{text-align:left}
+.built-by{display:flex;gap:14px;align-items:center;margin-top:22px}
 /* Never split the name or the links group; on phones give each part its own line. */
 .byline .built,.byline .me{white-space:nowrap}
 @media (max-width:640px){
   .byline .star,.byline .me{display:block}
-  /* With a photo: it sits left of the name and the links, as tall as both lines. */
-  .byline:has(.author-pic){display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:12px;row-gap:2px}
-  .byline:has(.author-pic) .star{grid-column:1/-1;margin-bottom:8px}
-  .byline .author-pic{grid-row:2/span 2;width:54px;height:54px;margin:0}
-  .byline:has(.author-pic) .built,.byline:has(.author-pic) .me{text-align:left}
+  .byline:has(.author-pic){justify-content:center}
   /* Phones: one centred column for the whole footer, so the alignment never changes halfway down. */
   .foot{flex-direction:column;align-items:center;text-align:center}
   .foot nav{justify-content:center}

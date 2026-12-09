@@ -48,7 +48,7 @@ const source = github
   ? `<p class="small"><b>Open source.</b> Nothing you add here is uploaded, and anyone can <a href="${esc(github)}" target="_blank" rel="noopener">read every line of the code</a>.</p>`
   : '';
 // A face next to the name: a real person stands behind the site. Served from the site itself, like everything else.
-const pic = author && authorPhoto ? `<img class="author-pic" src="${esc(authorPhoto)}" width="36" height="36" alt="" decoding="async">` : '';
+const pic = author && authorPhoto ? `<img class="author-pic" src="${esc(authorPhoto)}" width="56" height="56" alt="" decoding="async">` : '';
 const byline = `<span class="star">Starring your group.</span> ${pic}<span class="built">Built with ❤️${author ? ` by <b>${esc(author)}</b>` : ''}</span>`;
 
 const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
