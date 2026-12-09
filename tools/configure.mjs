@@ -3,6 +3,7 @@
 //   npm run configure -- --url https://your-domain.com --contact hello@your-domain.com --display YourDomain.com
 //   npm run configure -- --github https://github.com/you/chatawards
 //   npm run configure -- --brand-instagram chatawards.lol      (the site's own Instagram handle)
+//   npm run configure -- --author-photo /img/you.webp          (a small square photo by your name; '' for none)
 // Every option is saved in site.config.json; run with no options to re-apply it.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ if (!/^https:\/\/[^/]+$/.test(url)) { console.error('Give the site address like 
 const github = arg('github') ?? cfg.github ?? '';
 const brandInstagram = (arg('brand-instagram') ?? cfg.brandInstagram ?? '').replace(/^@/, '');
 const author = arg('author') || cfg.author || '';
+const authorPhoto = arg('author-photo') ?? cfg.authorPhoto ?? ''; // a small square photo, shown as a circle next to the name
 const display = arg('display') || cfg.display || '';
 const authorLinks = { ...cfg.authorLinks };
 for (const k of ['instagram', 'linkedin', 'x']) if (arg('author-' + k) != null) authorLinks[k] = arg('author-' + k);
@@ -45,7 +47,9 @@ const brand = brandInstagram
 const source = github
   ? `<p class="small"><b>Open source.</b> Nothing you add here is uploaded, and anyone can <a href="${esc(github)}" target="_blank" rel="noopener">read every line of the code</a>.</p>`
   : '';
-const byline = `<span class="star">Starring your group.</span> <span class="built">Built with ❤️${author ? ` by <b>${esc(author)}</b>` : ''}</span>`;
+// A face next to the name: a real person stands behind the site. Served from the site itself, like everything else.
+const pic = author && authorPhoto ? `<img class="author-pic" src="${esc(authorPhoto)}" width="36" height="36" alt="" decoding="async">` : '';
+const byline = `<span class="star">Starring your group.</span> ${pic}<span class="built">Built with ❤️${author ? ` by <b>${esc(author)}</b>` : ''}</span>`;
 
 const files = ['public/index.html', 'public/privacy.html', 'public/terms.html', 'public/404.html', 'public/robots.txt', 'public/sitemap.xml', 'public/js/config.js'];
 for (const f of files) {
@@ -59,6 +63,6 @@ for (const f of files) {
   if (display) s = s.replace(/display: '[^']*'/, `display: '${display}'`);
   await writeFile(root + f, s);
 }
-await writeFile(cfgPath, JSON.stringify({ url, contact, display, author, authorLinks, github, brandInstagram }, null, 2) + '\n');
+await writeFile(cfgPath, JSON.stringify({ url, contact, display, author, authorPhoto, authorLinks, github, brandInstagram }, null, 2) + '\n');
 const todo = [!github && 'GitHub link', !brandInstagram && "the site's Instagram handle"].filter(Boolean);
 console.log(`Site now points at ${url} (contact ${contact}).${todo.length ? ' Still to do: ' + todo.join(', ') + '.' : ''} Run "npm run assets" so the cards show the new address.`);
