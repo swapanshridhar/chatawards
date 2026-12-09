@@ -1,28 +1,10 @@
 <p align="center">
-  <img src="public/img/icon-192.png" alt="The Chat Awards logo: a trophy inside a speech bubble, on yellow" width="88">
+  <img src="docs/media/banner.webp" alt="Chat Awards: Your WhatsApp group's awards. Everyone wins something. Three phone screens of the site (the home page, the export steps and a group's cards) with example cards fanned on both sides: the Heartbeat, the Legend, a player card and a movie poster. chatawards.lol: free, runs in your browser, your chat never leaves your phone.">
 </p>
-
-<h1 align="center">Chat Awards</h1>
-
-<p align="center"><b>Your WhatsApp group's awards. Everyone wins something.</b></p>
 
 <h3 align="center"><a href="https://chatawards.lol">👉 Try it free at chatawards.lol</a></h3>
 
 <p align="center">Runs in your browser, no sign-up, and your chat never leaves your phone.</p>
-
-<p align="center">
-  <img src="docs/media/phone-1-landing.png" width="31%" alt="The Chat Awards home page on a phone: Your group chat's 2026 awards, with Make your cards and Watch a sample">
-  <img src="docs/media/phone-2-export.png" width="31%" alt="Step 1 on an iPhone: four short steps to export a chat from WhatsApp">
-  <img src="docs/media/phone-3-cards.png" width="31%" alt="A group's cards after the upload: card styles to pick from, and the first story card, 6,150 messages in 2026">
-</p>
-
-<p align="center">
-  <img src="docs/media/card-1-in-hostel-talker.webp" width="19%" alt="The Heartbeat card from an Indian hostel group: Arjun sent the most messages, with everyone's share">
-  <img src="docs/media/card-2-us-goa-poster.webp" width="19%" alt="The movie poster for a US trip group, Cabo Crew: the year as a film, with every member cast in a role">
-  <img src="docs/media/card-3-latam-family-ghost.webp" width="19%" alt="The Legend card from a Latin American family group: Tío Carlos, the quietest member, whose rare messages count most">
-  <img src="docs/media/card-4-af-hostel-player-1.webp" width="19%" alt="A player card from an African dorm group: Sipho, rated 98, with six stats, a special move and a superpower">
-  <img src="docs/media/card-5-asia-football-awards.webp" width="19%" alt="The awards card from an Asian football group: every award with its icon and winner">
-</p>
 
 <p align="center"><sub>Every screen and card here shows a made-up group. Example groups and names change with the visitor's region: India, the US, Europe, Latin America, the Middle East, Africa and the rest of Asia.</sub></p>
 
