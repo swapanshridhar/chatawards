@@ -1,8 +1,7 @@
 // Retakes the three phone screenshots at the top of the README (docs/media/phone-*.png):
 // the landing page, the export steps and the cards, on a 390px-wide phone at 2x, India region.
-// Then frames the example cards in the second row (docs/media/card-*.webp): a cream sticker border,
-// rounded corners, a soft shadow and clear space around each, so dark cards don't run together
-// on GitHub's dark theme. A README can't use CSS, so the frame is part of the image.
+// Then builds the README's banner from them (docs/media/banner.webp). A README can't use CSS,
+// so the whole layout is one image.
 // Usage: node tools/render-readme.mjs   (after changing the page or the cards)
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -42,26 +41,55 @@ await page.click('#step3done');
 // A whole card, footer and all.
 await place('#scroller', 84); await shot('phone-3-cards.png');
 
-// The example cards, in README order.
-const CARDS = ['in/hostel-talker', 'us/goa-poster', 'latam/family-ghost', 'af/hostel-player-1', 'asia/football-awards'];
-const framed = await page.evaluate(async list => {
-  const out = [];
-  for (const src of list) {
-    const img = new Image(); img.src = `/img/showcase/${src}.webp`; await img.decode();
-    const pad = 34, edge = 14, w = img.width + 2 * (pad + edge), h = img.height + 2 * (pad + edge);
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d');
-    // The sticker: cream border with a soft shadow under it, on a see-through background.
-    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 22; x.shadowOffsetY = 6;
-    x.fillStyle = '#fff6d8'; x.beginPath(); x.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, 40); x.fill();
-    x.shadowColor = 'transparent';
-    x.save(); x.beginPath(); x.roundRect(pad + edge, pad + edge, img.width, img.height, 28); x.clip();
-    x.drawImage(img, pad + edge, pad + edge); x.restore();
-    out.push(c.toDataURL('image/webp', .88));
-  }
-  return out;
-}, CARDS);
-for (const [i, url] of framed.entries()) await writeFile(OUT + `card-${i + 1}-${CARDS[i].replace('/', '-')}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+// The banner at the top of the README (docs/media/banner.webp): a yellow sticker panel with the logo and the
+// tagline, the three phone screens in the middle and example cards fanned on both sides. Outside the panel
+// the image is see-through, so it sits well on GitHub's light and dark themes.
+const base = `http://localhost:${server.address().port}`;
+const phone = async n => 'data:image/png;base64,' + (await readFile(OUT + n)).toString('base64');
+const [p2, p3] = await Promise.all(['phone-2-export.png', 'phone-3-cards.png'].map(phone));
+// The middle phone shows the top of the home page, headline and all.
+await page.goto(`${base}/?region=in`); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
+const p1 = 'data:image/png;base64,' + (await page.screenshot()).toString('base64');
+// [card, left, top, height, tilt]
+const FAN = [
+  ['in/hostel-talker', 48, 160, 256, -10], ['latam/family-ghost', 170, 182, 256, -4],
+  ['af/hostel-player-1', 658, 182, 256, 4], ['us/goa-poster', 780, 160, 256, 10]
+];
+const banner = await browser.newPage({ viewport: { width: 1000, height: 540 }, deviceScaleFactor: 2 });
+await banner.goto(`${base}/robots.txt`);
+await banner.setContent(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${base}/css/site.css">
+<style>
+  html,body{margin:0;background:transparent!important;width:1000px;height:540px;overflow:hidden}
+  .panel{position:absolute;left:10px;top:10px;width:972px;height:512px;box-sizing:border-box;background:#ffe14d;border:3px solid #16130d;border-radius:36px;box-shadow:8px 8px 0 #ff4a1c;overflow:hidden}
+  .dots{position:absolute;inset:0;background:radial-gradient(#16130d22 1.6px,transparent 1.8px) 0 0/22px 22px}
+  .head{position:absolute;left:0;right:0;top:26px;text-align:center;color:#16130d}
+  .brand{display:inline-flex;align-items:center;gap:12px;font:800 38px/1 Unbounded,sans-serif;letter-spacing:-.5px}
+  .brand img{width:52px;height:52px}
+  .tag{margin-top:10px;font:700 21px/1.2 Figtree,sans-serif}
+  .bn-phone{position:absolute;box-sizing:border-box;border:7px solid #16130d;border-radius:30px;overflow:hidden;background:#16130d;box-shadow:6px 6px 0 #16130d}
+  .bn-phone img{display:block;width:100%}
+  .bn-card{position:absolute;box-sizing:border-box;border:6px solid #fff6d8;border-radius:20px;overflow:hidden;box-shadow:0 0 0 2.5px #16130d,5px 6px 0 2.5px #16130d;background:#16130d}
+  .bn-card img{display:block;width:100%}
+  .pill{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:#16130d;color:#ffe14d;border-radius:999px;padding:9px 20px;font:700 16px/1 Figtree,sans-serif;box-shadow:4px 4px 0 #ff4a1c}
+  .pill b{color:#fff3c4}
+</style>
+<div class="panel"><div class="dots"></div>
+  <div class="head"><div class="brand"><img src="${base}/img/mark.svg" alt="">Chat Awards</div>
+    <div class="tag">Your WhatsApp group's awards. Everyone wins something.</div></div>
+  ${FAN.map(([c, l, t, h, r]) => `<div class="bn-card" style="left:${l}px;top:${t}px;height:${h}px;width:${Math.round(h * 9 / 16)}px;transform:rotate(${r}deg)"><img src="${base}/img/showcase/${c}.webp"></div>`).join('')}
+  <div class="bn-phone" style="left:300px;top:150px;width:168px;transform:rotate(-5deg)"><img src="${p2}"></div>
+  <div class="bn-phone" style="left:504px;top:150px;width:168px;transform:rotate(5deg)"><img src="${p3}"></div>
+  <div class="bn-phone" style="left:392px;top:132px;width:188px;z-index:2"><img src="${p1}"></div>
+  <div class="pill"><b>chatawards.lol</b> · free · runs in your browser · your chat never leaves your phone</div>
+</div>`);
+await banner.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode())); });
+const png = await banner.screenshot({ omitBackground: true });
+const webp = await banner.evaluate(async b64 => {
+  const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  c.getContext('2d').drawImage(img, 0, 0); return c.toDataURL('image/webp', .9);
+}, png.toString('base64'));
+await writeFile(OUT + 'banner.webp', Buffer.from(webp.split(',')[1], 'base64'));
 
 await browser.close(); server.close();
-console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png, phone-3-cards.png and the framed cards (card-*.webp).');
+console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png, phone-3-cards.png and banner.webp.');
