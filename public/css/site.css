@@ -52,6 +52,8 @@ p{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
 /* top bar + nav */
+/* The page's one column: 1240px centred, 5vw from the edges on smaller screens. Full-width rows use this gutter so their edges line up with the bands. */
+:root{--gut:max(5vw,16px,calc(50% - 620px))}
 .topbar{background:var(--ink);color:var(--lemon);text-align:center;font:600 14px/1.4 var(--t);padding:10px 16px}
 .topbar a{color:var(--cream);font-weight:800;margin-left:6px}
 .inapp{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--cream);color:var(--ink);border-bottom:2px solid var(--ink);padding:10px 44px 10px 16px;position:relative;font:500 15px/1.4 var(--t);text-align:center}
@@ -60,7 +62,7 @@ p{margin:0}
 #install-now,#and-chrome{display:flex;width:max-content;margin-top:10px}
 .inapp .btn{background:var(--ink);color:var(--lemon);border-color:var(--ink);box-shadow:3px 3px 0 var(--tomato)}
 .inapp-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--ink);font:700 24px/1 var(--t);cursor:pointer}
-.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);background:var(--bg);border-bottom:2px solid transparent;transition:border-color .2s}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px var(--gut);background:var(--bg);border-bottom:2px solid transparent;transition:border-color .2s}
 .nav.stuck{border-bottom-color:var(--line)}
 .brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:800 22px/1 var(--d);letter-spacing:-.02em}
 .mk{width:38px;height:38px;flex:none}
@@ -69,7 +71,7 @@ p{margin:0}
 .nav nav a:hover{text-decoration:underline;text-underline-offset:4px}
 
 /* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,64px);align-items:center;max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,72px) max(5vw,16px) clamp(40px,6vw,88px)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(24px,5vw,72px) var(--gut) clamp(40px,6vw,88px)}
 .hero h1{font-size:clamp(40px,6.4vw,80px);line-height:1;max-width:11ch}
 .lede{font-size:clamp(17px,1.6vw,20px);margin-top:20px;max-width:34em}
 .hero .row{margin-top:30px}
@@ -98,7 +100,7 @@ p{margin:0}
 .ink .small{color:#cbbf95}
 .paper{background:var(--paper)}
 .tomato{background:var(--tomato);color:var(--ink)}
-.sec-head{display:grid;gap:12px;margin-bottom:clamp(24px,3vw,40px)}
+.sec-head{display:grid;gap:12px;justify-items:center;text-align:center;margin-bottom:clamp(24px,3vw,40px)}
 .sec-head p{max-width:44em;font-size:18px}
 .ink h2{color:var(--lemon)}
 
@@ -107,7 +109,7 @@ p{margin:0}
 .strip::-webkit-scrollbar{display:none}
 /* Our own scroll track: phones hide scrollbars, so this shows how far along you are and when you
    reach the last example. Tap or drag it to move. On phones it replaces the Back/More buttons. */
-.strip-track{position:relative;height:8px;margin:4px 4px 0;border-radius:99px;background:rgba(255,243,196,.18);cursor:pointer;touch-action:none}
+.strip-track{position:relative;height:8px;margin:4px max(4px,calc(50% - 616px)) 0;border-radius:99px;background:rgba(255,243,196,.18);cursor:pointer;touch-action:none}
 .strip-track::before{content:"";position:absolute;inset:-12px 0}
 .strip-track i{position:absolute;top:0;bottom:0;left:0;width:20%;border-radius:99px;background:var(--lemon)}
 @media (pointer:coarse){.strip-nav .row{display:none}}
@@ -230,7 +232,7 @@ p{margin:0}
 .facts li{background:var(--paper);color:var(--fg);border:2px solid var(--ink);border-radius:16px;padding:16px 18px;box-shadow:4px 4px 0 var(--ink)}
 
 /* faq */
-.faq{display:grid;gap:12px;max-width:860px!important;margin-left:0!important}
+.faq{display:grid;gap:12px;max-width:860px!important}
 .faq details{background:var(--paper);border:2px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--line)}
 .faq summary{cursor:pointer;list-style:none;padding:16px 52px 16px 18px;font-weight:800;font-size:17px;position:relative}
 .faq summary::-webkit-details-marker{display:none}
@@ -241,7 +243,7 @@ p{margin:0}
 /* cta + footer */
 .cta{text-align:center;display:grid;gap:26px;justify-items:center}
 .cta h2{font-size:clamp(32px,5vw,60px);max-width:16ch}
-.foot{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;justify-content:space-between;padding:32px max(5vw,16px) calc(32px + env(safe-area-inset-bottom));font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;justify-content:space-between;padding:32px var(--gut) calc(32px + env(safe-area-inset-bottom));font-size:14px}
 .foot nav{display:flex;flex-wrap:wrap;gap:18px}
 .foot a{font-weight:700}
 
