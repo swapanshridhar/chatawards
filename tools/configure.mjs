@@ -3,6 +3,7 @@
 //   npm run configure -- --url https://your-domain.com --contact hello@your-domain.com --display YourDomain.com
 //   npm run configure -- --github https://github.com/you/chatawards
 //   npm run configure -- --brand-instagram chatawards.lol      (the site's own Instagram handle)
+//   npm run configure -- --brand-youtube https://www.youtube.com/@handle   (the site's own YouTube channel)
 //   npm run configure -- --author-photo /img/you.webp          (a small square photo by your name; '' for none)
 // Every option is saved in site.config.json; run with no options to re-apply it.
 import { readFile, writeFile } from 'node:fs/promises';
@@ -18,6 +19,7 @@ const contact = arg('contact') || cfg.contact;
 if (!/^https:\/\/[^/]+$/.test(url)) { console.error('Give the site address like https://example.com (no path).'); process.exit(1); }
 const github = arg('github') ?? cfg.github ?? '';
 const brandInstagram = (arg('brand-instagram') ?? cfg.brandInstagram ?? '').replace(/^@/, '');
+const brandYoutube = arg('brand-youtube') ?? cfg.brandYoutube ?? '';
 const author = arg('author') || cfg.author || '';
 const authorPhoto = arg('author-photo') ?? cfg.authorPhoto ?? ''; // a small square photo, shown as a circle next to the name
 const display = arg('display') || cfg.display || '';
@@ -39,8 +41,10 @@ const sep = t => `<span aria-hidden="true">${t}</span>`;
 const social = mine.length ? `<span class="me"> ${sep('(')}${mine.join(sep(' | '))}${sep(')')}</span>` : '';
 // The site's own Instagram: a clear call to follow, plus the ask for people posting their cards.
 const ig = brandInstagram ? `https://www.instagram.com/${esc(brandInstagram)}` : '';
+// YouTube is a quiet text link under it: Instagram is where people tag us and where the ads and reels point.
+const yt = brandYoutube ? `<p class="small">Videos on <a href="${esc(brandYoutube)}" target="_blank" rel="noopener">YouTube</a></p>` : '';
 const brand = brandInstagram
-  ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><p class="tag">Posting your cards? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>`
+  ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><p class="tag">Posting your cards? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>${yt}`
   : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
 // User first (the group is the star), and "built" so the author is clearly the builder.
 // Open source: the strongest privacy proof there is, so say it where people finish reading.
@@ -63,6 +67,6 @@ for (const f of files) {
   if (display) s = s.replace(/display: '[^']*'/, `display: '${display}'`);
   await writeFile(root + f, s);
 }
-await writeFile(cfgPath, JSON.stringify({ url, contact, display, author, authorPhoto, authorLinks, github, brandInstagram }, null, 2) + '\n');
+await writeFile(cfgPath, JSON.stringify({ url, contact, display, author, authorPhoto, authorLinks, github, brandInstagram, brandYoutube }, null, 2) + '\n');
 const todo = [!github && 'GitHub link', !brandInstagram && "the site's Instagram handle"].filter(Boolean);
 console.log(`Site now points at ${url} (contact ${contact}).${todo.length ? ' Still to do: ' + todo.join(', ') + '.' : ''} Run "npm run assets" so the cards show the new address.`);
