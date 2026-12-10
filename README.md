@@ -11,10 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://chatawards.lol"><img src="docs/media/try-it.webp" width="460" alt="Try it free at chatawards.lol: no sign-up, on a phone or a laptop"></a>
+  <a href="https://chatawards.lol"><img src="docs/media/try-it.webp" alt="Try it free at chatawards.lol: no sign-up, on your phone or laptop, and your chat never leaves it"></a>
 </p>
-
-<p align="center">Runs in your browser, no sign-up, and your chat never leaves your phone.</p>
 
 <p align="center"><sub>Every screen and card here shows a made-up group. Example groups and names change with the visitor's region: India, the US, Europe, Latin America, the Middle East, Africa and the rest of Asia.</sub></p>
 
