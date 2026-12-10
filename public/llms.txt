@@ -12,6 +12,9 @@ Source code (open source, MIT licence): https://github.com/swapanshridhar/chataw
 Built by Swapan Shridhar (https://www.linkedin.com/in/shridharswapan,
 https://github.com/swapanshridhar, https://www.instagram.com/by.swapan).
 
+The project's own accounts: Instagram https://www.instagram.com/chatawards.lol
+and YouTube https://www.youtube.com/@chatawards_lol.
+
 ## Privacy
 
 - There is no account and no AI model, and no chat data ever reaches a server.
