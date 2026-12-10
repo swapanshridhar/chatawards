@@ -1,4 +1,12 @@
 <p align="center">
+  <a href="https://github.com/swapanshridhar/chatawards/actions/workflows/tests.yml"><img src="https://github.com/swapanshridhar/chatawards/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://chatawards.lol"><img src="https://img.shields.io/website?url=https%3A%2F%2Fchatawards.lol&label=live%20site&up_message=online&down_message=offline" alt="Live site"></a>
+  <a href="https://github.com/swapanshridhar/chatawards/releases/latest"><img src="https://img.shields.io/github/v/release/swapanshridhar/chatawards?label=release&color=e8743b" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/swapanshridhar/chatawards?label=licence&color=3a7bd5" alt="Licence: MIT"></a>
+  <a href="https://chatawards.lol/privacy.html"><img src="https://img.shields.io/badge/your%20chat-never%20uploaded-4c1" alt="Your chat is never uploaded"></a>
+</p>
+
+<p align="center">
   <img src="docs/media/banner.webp" alt="Chat Awards: Your WhatsApp group's awards. Everyone wins something. Three phone screens of the site (the home page, the export steps and a group's cards) with example cards fanned on both sides: the Heartbeat, the Legend, a player card and a movie poster. chatawards.lol: free, runs in your browser, your chat never leaves your phone.">
 </p>
 
