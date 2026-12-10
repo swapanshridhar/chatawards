@@ -13,7 +13,8 @@ if (missing.length) { console.error('Missing files listed in sw.js:', missing.jo
 const v = 'chatawards-' + new Date().toISOString().replace(/\D/g, '').slice(0, 12);
 sw = sw.replace(/const VERSION = '[^']+';/, `const VERSION = '${v}';`);
 await writeFile(pub + 'sw.js', sw);
-// The FAQ search engines read must match the FAQ visitors see.
-const index = await readFile(pub + 'index.html', 'utf8');
+// The FAQ search engines read must match the FAQ visitors see, and the release badge shows package.json's version.
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const index = (await readFile(pub + 'index.html', 'utf8')).replace(/(data-version>)v[^<]*</, `$1v${version}<`);
 await writeFile(pub + 'index.html', syncFaq(index));
-console.log(`Ready to deploy. Service worker version: ${v}. ${shell.length} offline files checked, ${visibleFaq(index).length} FAQ answers in sync.`);
+console.log(`Ready to deploy. Service worker version: ${v}. ${shell.length} offline files checked, ${visibleFaq(index).length} FAQ answers in sync, release badge v${version}.`);

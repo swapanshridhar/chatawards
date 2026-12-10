@@ -18,3 +18,8 @@ test('the visible FAQ says who made it', () => {
   const who = visibleFaq(html).find(f => /who made/i.test(f.q));
   assert.ok(who && /Swapan Shridhar/.test(who.a), 'no visible "Who made Chat Awards?" answer naming the author');
 });
+
+test('the release badge on the home page shows the version in package.json', () => {
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal((html.match(/data-version>v([^<]*)</) || [])[1], version, 'run npm run release after changing the version');
+});
