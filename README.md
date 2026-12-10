@@ -10,7 +10,9 @@
   <img src="docs/media/banner.webp" alt="Chat Awards: Your WhatsApp group's awards. Everyone wins something. Three phone screens of the site (the home page, the export steps and a group's cards) with example cards fanned on both sides: the Heartbeat, the Legend, a player card and a movie poster. chatawards.lol: free, runs in your browser, your chat never leaves your phone.">
 </p>
 
-<h3 align="center"><a href="https://chatawards.lol">👉 Try it free at chatawards.lol</a></h3>
+<p align="center">
+  <a href="https://chatawards.lol"><img src="docs/media/try-it.webp" width="460" alt="Try it free at chatawards.lol: no sign-up, on a phone or a laptop"></a>
+</p>
 
 <p align="center">Runs in your browser, no sign-up, and your chat never leaves your phone.</p>
 
