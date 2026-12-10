@@ -1,6 +1,6 @@
 {
   "name": "chatawards",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Your group chat, wrapped. Turns a WhatsApp export into story cards, entirely in the browser.",
   "type": "module",
