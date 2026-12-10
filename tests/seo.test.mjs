@@ -23,3 +23,12 @@ test('the release badge on the home page shows the version in package.json', () 
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal((html.match(/data-version>v([^<]*)</) || [])[1], version, 'run npm run release after changing the version');
 });
+
+// The 404 page is served at any wrong address, even a deep one like /a/b/c, so its own
+// links, styles and pictures must start at the site root or it shows up unstyled.
+test('the not-found page only uses links from the site root', () => {
+  const page = readFileSync(new URL('../public/404.html', import.meta.url), 'utf8');
+  const relative = [...page.matchAll(/(?:href|src)="([^"]*)"/g)].map(m => m[1])
+    .filter(u => !/^(\/|https:|mailto:|#)/.test(u));
+  assert.deepEqual(relative, [], 'make these start with /');
+});
