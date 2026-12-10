@@ -91,6 +91,8 @@ The workflow was also walked through by hand on the iPhone 17 Pro Simulator (iOS
 
 Chat Awards is built and run by **Swapan Shridhar** ([LinkedIn](https://www.linkedin.com/in/shridharswapan) · [GitHub](https://github.com/swapanshridhar) · [Instagram](https://www.instagram.com/by.swapan)). It launched in December 2026. It was made with Claude Code as a coding assistant, under the author's direction on product, tone and privacy.
 
+Follow the project on [Instagram (@chatawards.lol)](https://www.instagram.com/chatawards.lol) and [YouTube (@chatawards_lol)](https://www.youtube.com/@chatawards_lol).
+
 Technical notes:
 
 - **The browser enforces the privacy promise.** The site sends `Content-Security-Policy: connect-src 'self'`, so the page can't connect to any other address. Anyone can check this in the response headers.
