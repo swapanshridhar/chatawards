@@ -18,7 +18,8 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium (tries twice: the runner's package mirror sometimes fails once)
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
       - name: Install ffprobe (checks the video's music and thumbnail)
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - run: npm test
