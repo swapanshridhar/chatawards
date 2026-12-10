@@ -57,3 +57,14 @@ test('same time zone stays at zero: short chats, no clear sleep gap, or a normal
   assert.equal(clockOffset(Array(300).fill(1.5), [8.2, 7.9, 9.1, 10.5]), 0);  // odd hours, but mornings are mornings
   assert.ok(Math.abs(clockOffset([], [19.5, 20, 21, 20.5])) >= 11);           // good morning at 8 PM: the other side of the world
 });
+
+test('nobody in the sample groups is moved to another time zone', async () => {
+  // Every built-in group in every region chats on one clock, so the guess must leave them all alone.
+  const { makeChat, groupsFor } = await import('../public/js/sample.js');
+  const { parse } = await import('../public/js/parser.js');
+  for (const r of ['in', 'us', 'eu', 'latam', 'me', 'af', 'asia'])
+    for (const [k, g] of Object.entries(groupsFor(r))) {
+      const moved = analyze(parse(makeChat(g, 2026)), 2026).people.filter(p => p.off).map(p => `${p.n} (${p.off})`);
+      assert.deepEqual(moved, [], `${r} ${k}`);
+    }
+});
