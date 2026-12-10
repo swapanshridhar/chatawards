@@ -484,6 +484,20 @@ p{margin:0}
 .byline .author-pic{grid-column:1;grid-row:1/span 3;align-self:center}
 .byline:has(.author-pic) .star{text-align:center} /* the tagline centred over the name and the links */
 .built-by{display:flex;gap:14px;align-items:center;margin-top:22px}
+/* Facts anyone can check, as badges (built into the page: the site loads nothing from other addresses).
+   .under: the FAQ-style section they sit in indents its own lists. */
+.under .trust,.trust{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none;max-width:none}
+.under .trust li,.trust li{margin:0;padding:0}
+.trust li::before{content:none}
+.trust a{display:inline-flex;border:2px solid #16130d;border-radius:8px;overflow:hidden;box-shadow:3px 3px 0 #16130d;font:700 13px/1 var(--t);text-decoration:none;color:#16130d}
+.trust a:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16130d}
+.trust span{padding:7px 9px}
+.trust .k{background:#16130d;color:#fff3c4;display:inline-flex;align-items:center;gap:6px}
+.trust .k svg{width:15px;height:15px;fill:currentColor}
+.trust .ok{background:#5fd068}
+.trust .blue{background:#7fb2ff}
+.trust .lemon{background:#ffe14d}
+@media (max-width:600px){.trust a{font-size:12.5px;box-shadow:2px 2px 0 #16130d}.trust span{padding:6px 8px}.trust .k svg{width:13px;height:13px}}
 /* Never split the name or the links group; on phones give each part its own line. */
 .byline .built,.byline .me{white-space:nowrap}
 @media (max-width:640px){
