@@ -88,3 +88,12 @@ test('group name from export file names in other languages', () => {
   assert.equal(groupNameFromFile('WhatsApp Chat mit Oma.txt'), 'Oma');
   assert.equal(groupNameFromFile('Чат WhatsApp с Друзья.txt'), 'Друзья');
 });
+
+test('top words fold a plural into its singular when both are used', async () => {
+  const { mergePlurals } = await import('../public/js/analyze.js');
+  assert.deepEqual(mergePlurals({ room: 5, rooms: 3, guys: 7, guy: 2, parties: 2, party: 4, boxes: 3, box: 1 }),
+    { room: 8, guys: 9, party: 6, boxes: 4 });
+  // Left alone: no singular in the chat, or a word that only looks plural.
+  assert.deepEqual(mergePlurals({ rooms: 3, bus: 4, bu: 1, class: 2, clas: 1, news: 5, new: 9, this: 3, thi: 1 }),
+    { rooms: 3, bus: 4, bu: 1, class: 2, clas: 1, news: 5, new: 9, this: 3, thi: 1 });
+});

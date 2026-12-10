@@ -19,6 +19,22 @@ export const keyDate = k => new Date(Math.floor(k / 1e4), Math.floor(k / 100) % 
 const mean = a => a.length ? a.reduce((x, y) => x + Math.min(y, 3600), 0) / a.length : null;
 const top = obj => Object.entries(obj).sort((p, q) => q[1] - p[1]);
 
+// "room" and "rooms" are one word: fold each plural into its singular when both were used, under the form
+// the group typed more (counts added). Only -s, -es and -ies endings, and only when both forms appear, so
+// "bus", "class" or "news" stay as they are.
+const KEEP_S = new Set(['news', 'series', 'species', 'always', 'perhaps', 'thanks']);
+export function mergePlurals(words) {
+  const out = { ...words };
+  for (const w of Object.keys(words)) {
+    if (w.length < 4 || !w.endsWith('s') || /(ss|us|is)$/.test(w) || KEEP_S.has(w)) continue;
+    const base = [w.endsWith('ies') && w.slice(0, -3) + 'y', w.endsWith('es') && w.slice(0, -2), w.slice(0, -1)].find(b => b && b.length >= 3 && out[b]);
+    if (!base || !out[w]) continue;
+    const keep = out[w] > out[base] ? w : base, drop = keep === w ? base : w;
+    out[keep] = out[w] + out[base]; delete out[drop];
+  }
+  return out;
+}
+
 export function dur(s) {
   s = Math.round(s);
   if (s < 60) return s + ' sec';
@@ -120,7 +136,7 @@ export function analyze(all, year) {
   S.deleter = [...people].sort((p, q) => q.del - p.del)[0];
   if (!S.deleter.del) S.deleter = null;
   S.emo = top(emo);
-  S.words = top(words).slice(0, 8);
+  S.words = top(mergePlurals(words)).slice(0, 8);
   const ph = top(phr);
   S.phrase = ph[0] && ph[0][1] >= 3 ? ph[0] : null;
   const bd = top(days)[0];
