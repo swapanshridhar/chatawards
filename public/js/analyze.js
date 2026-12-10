@@ -11,6 +11,8 @@ const HI = /\b(?:hai|nahi|nhi|kya|yaar|bhai|kal|karo|chal|haan|accha|acha|theek|
 const SLANG = /\b(?:fr|ngl|lowkey|highkey|bruh|slay|sus|no cap|bestie|vibes?|rizz|deadass|istg|iykyk|delulu|mid|goated|based|tbh|imo|ikr|lmao+|lmfao|bro+|ded|ate)\b|💀|😭|🫠/u;
 // Grown-up group habits: good-morning wishes, blessings, "noted", formal thanks. Cards add grown-up jokes for these chats.
 const GROWN = /\b(?:good ?morning|good ?night|gm|gn|ji|god bless|bless(?:ings)?|regards|noted|kindly|namaste|jai shri \w+|radhe radhe|om sai ram|happy birthday|many happy returns|congratulations|congrats|thank you|thanks|forwarded|shubh \w+|suprabhat|buenos d[ií]as|bom dia|bendiciones|sabah al khair|masha ?allah|alhamdulillah|god is good|amen)\b|🙏|🌹|🌸|💐|🌺|☕/iu;
+// "Good morning" in the group's languages: when someone says it shows where their morning is.
+const GM = /\b(?:good ?morning|gm|g'?morning|suprabhat|buenos d[ií]as|bom dia|bonjour|guten morgen|buongiorno|selamat pagi|günaydın|sabah al khair|subah bakhair)\b/iu;
 const PLAN = /\b(?:plan|when|where|what time|tomorrow|tonight|weekend|kab|kaha|kidhar|kitne baje|book(?:ed)?|let'?s|who(?:'s| is) (?:in|coming)|kaun aa)\b/;
 
 export const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -48,13 +50,44 @@ export const hourName = h => h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ?
 export const dayName = (k, withYear) => keyDate(k).toLocaleDateString('en-US', withYear ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+// A WhatsApp export stamps every message with the clock of the phone that exported it, and says nothing about
+// where each member is. A friend abroad chatting at 2 PM can show up at 1:30 AM and win Night Owl. So guess
+// each member's own clock from how they chat, in hours to add to the export's clock (0: same as the export):
+// 1. "Good morning" (3 or more): people say it around 8 AM their time. When the median is 4 hours or more
+//    away from that, they are elsewhere; when it's closer, they're not, even if they chat all night and say
+//    it at 11.
+// 2. Otherwise the sleep gap: everyone has a quiet stretch. If someone's quietest 5 hours start 7 or more hours
+//    away from 1:30 AM, they are almost surely in another country (India and the US are 9.5 to 13.5 hours apart).
+//    A real night owl's quiet stretch starts nearer 5 to 8 AM, so they keep their nights.
+// hf: the person's message times as hours on the export's clock, gm: the same for their good mornings.
+const wrap = h => ((h % 24) + 24) % 24, near = h => wrap(h + 12) - 12; // near: -12 to 12
+export function clockOffset(hf, gm) {
+  if (gm.length >= 3) {
+    const d = gm.map(h => near(h - 8)).sort((a, b) => a - b), med = d[d.length >> 1];
+    return Math.abs(med) >= 4 ? -Math.round(med * 2) / 2 : 0;
+  }
+  if (hf.length < 100) return 0;
+  const hrs = Array(24).fill(0);
+  for (const h of hf) hrs[Math.floor(h)]++;
+  // The quietest 5 hours; in a longer gap, the ones in its middle (quietest 9 hours around them).
+  const sum = (h, n) => { let t = 0; for (let i = 0; i < n; i++) t += hrs[wrap(h + i)]; return t; };
+  let start = 0, low = Infinity, wide = Infinity;
+  for (let h = 0; h < 24; h++) {
+    const a = sum(h, 5), b = sum(h - 2, 9);
+    if (a < low || (a === low && b < wide)) { low = a; wide = b; start = h; }
+  }
+  if (low > hf.length * .05) return 0; // no clear sleep gap: don't guess
+  const off = near(1.5 - start); // most people's quietest 5 hours run from about 1:30 to 6:30 AM
+  return Math.abs(off) >= 7 ? off : 0;
+}
+
 export function analyze(all, year) {
   const msgs = year ? all.filter(m => new Date(m.t).getFullYear() === year) : all;
   const S = { year, yearMode: !!year, label: year ? String(year) : 'All time', total: msgs.length };
   if (!msgs.length) return S;
 
   const P = {};
-  const person = n => P[n] || (P[n] = { n, c: 0, night: 0, media: 0, del: 0, rep: [], start: 0, emo: {}, tc: 0, ch: 0, lol: 0, q: 0, plan: 0, emoN: 0, hrs: Array(24).fill(0), to: {} });
+  const person = n => P[n] || (P[n] = { n, c: 0, night: 0, media: 0, del: 0, rep: [], start: 0, emo: {}, tc: 0, ch: 0, lol: 0, q: 0, plan: 0, emoN: 0, hrs: Array(24).fill(0), to: {}, hf: [], gm: [] });
   const hours = Array(24).fill(0), months = Array(12).fill(0), wd = Array(7).fill(0);
   const days = {}, emo = {}, words = {}, phr = {};
   let prev = null, hi = 0, txt = 0, slang = 0, grown = 0;
@@ -65,6 +98,8 @@ export function analyze(all, year) {
     const k = dkey(m.t); days[k] = (days[k] || 0) + 1;
     if (hr < 5) p.night++;
     p.hrs[hr]++;
+    const hf = hr + d.getMinutes() / 60;
+    p.hf.push(hf);
     if (!prev || m.t - prev.t >= 6 * 3600e3) p.start++;
     else if (prev.who !== m.who) { p.rep.push((m.t - prev.t) / 1000); p.to[prev.who] = (p.to[prev.who] || 0) + 1; }
     prev = m;
@@ -78,6 +113,7 @@ export function analyze(all, year) {
     if (LAUGH.test(low)) p.lol++;
     if (m.tx.includes('?')) p.q++;
     if (PLAN.test(low)) p.plan++;
+    if (GM.test(low)) p.gm.push(hf);
     for (const e of m.tx.match(EMOJI) || []) { emo[e] = (emo[e] || 0) + 1; p.emo[e] = (p.emo[e] || 0) + 1; p.emoN++; }
     // \p{M}: vowel signs, without which Hindi, Tamil or Bengali words fall apart.
     for (const w of m.tx.toLowerCase().match(/[\p{L}\p{M}']{2,}/gu) || []) if (!STOP.has(w) && !STOP_LANG.has(w)) words[w] = (words[w] || 0) + 1;
@@ -86,6 +122,15 @@ export function analyze(all, year) {
   }
 
   const people = Object.values(P).sort((p, q) => q.c - p.c);
+  // Members in another time zone: count their nights and their busiest hour on their own clock.
+  for (const p of people) {
+    p.off = clockOffset(p.hf, p.gm);
+    if (p.off) {
+      p.hrs = Array(24).fill(0); p.night = 0;
+      for (const h of p.hf) { const l = Math.floor(wrap(h + p.off)); p.hrs[l]++; if (l < 5) p.night++; }
+    }
+    delete p.hf; delete p.gm;
+  }
   // First names on the cards, but a title keeps its name: "Uncle Joe", "Dr. Mehta", "Tía Rosa".
   const TITLE = /^(uncle|aunt|auntie|aunty|mr\.?|mrs\.?|ms\.?|miss|dr\.?|sir|madam|don|doña|tío|tio|tía|tia|tante|onkel|tito|tita|uncle-ji|aunty-ji)$/i;
   // Members the exporter hasn't saved as contacts appear as phone numbers. Cards are made to be
@@ -183,7 +228,7 @@ export function analyze(all, year) {
   });
 
   // Group personality
-  const nightShare = hours.slice(0, 5).reduce((a, b) => a + b, 0) / msgs.length;
+  const nightShare = people.reduce((a, p) => a + p.night, 0) / msgs.length; // on each member's own clock
   const mediaShare = people.reduce((a, p) => a + p.media, 0) / msgs.length;
   const morningShare = hours.slice(5, 10).reduce((a, b) => a + b, 0) / msgs.length;
   const allRep = mean(people.flatMap(p => p.rep));
