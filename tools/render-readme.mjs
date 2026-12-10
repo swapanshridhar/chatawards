@@ -1,7 +1,7 @@
 // Retakes the three phone screenshots at the top of the README (docs/media/phone-*.png):
 // the landing page, the export steps and the cards, on a 390px-wide phone at 2x, India region.
-// Then builds the README's banner from them (docs/media/banner.webp). A README can't use CSS,
-// so the whole layout is one image.
+// Then builds the README's banner from them (docs/media/banner.webp) and the big Try it button
+// (docs/media/try-it.webp). A README can't use CSS, so the whole layout is in the images.
 // Usage: node tools/render-readme.mjs   (after changing the page or the cards)
 import { createRequire } from 'node:module';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -91,5 +91,29 @@ const webp = await banner.evaluate(async b64 => {
 }, png.toString('base64'));
 await writeFile(OUT + 'banner.webp', Buffer.from(webp.split(',')[1], 'base64'));
 
+// The big "Try it" button under the banner (docs/media/try-it.webp), in the site's own button style, so
+// nobody misses that it's a live site. See-through around it, like the banner.
+const btn = await browser.newPage({ viewport: { width: 560, height: 132 }, deviceScaleFactor: 2 });
+await btn.goto(`${base}/robots.txt`);
+await btn.setContent(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${base}/css/site.css">
+<style>
+  html,body{margin:0;background:transparent!important;width:560px;height:132px;overflow:hidden}
+  .ti-go{position:absolute;left:8px;top:8px;width:534px;height:106px;box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:0 26px;
+    background:#ffe14d;color:#16130d;border:3px solid #16130d;border-radius:999px;box-shadow:8px 8px 0 #ff4a1c}
+  .ti-go img{width:58px;height:58px;flex:none}
+  .ti-t{font:800 27px/1.05 Unbounded,sans-serif;letter-spacing:-.3px}
+  .ti-s{margin-top:7px;font:700 16px/1 Figtree,sans-serif;opacity:.8}
+  .ti-arrow{margin-left:auto;flex:none;width:52px;height:52px;border-radius:50%;background:#16130d;color:#ffe14d;display:grid;place-items:center;font:800 30px/1 Figtree,sans-serif}
+</style>
+<div class="ti-go"><img src="${base}/img/mark.svg" alt=""><div><div class="ti-t">Try it free</div><div class="ti-s">chatawards.lol · no sign-up · phone or laptop</div></div><div class="ti-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffe14d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div></div>`);
+await btn.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode())); });
+const bpng = await btn.screenshot({ omitBackground: true });
+const bwebp = await btn.evaluate(async b64 => {
+  const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  c.getContext('2d').drawImage(img, 0, 0); return c.toDataURL('image/webp', .92);
+}, bpng.toString('base64'));
+await writeFile(OUT + 'try-it.webp', Buffer.from(bwebp.split(',')[1], 'base64'));
+
 await browser.close(); server.close();
-console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png, phone-3-cards.png and banner.webp.');
+console.log('Saved docs/media/phone-1-landing.png, phone-2-export.png, phone-3-cards.png, banner.webp and try-it.webp.');
