@@ -407,11 +407,15 @@ console.log('- music the phone writes wrongly is repaired, or left out (never sa
       init.output(new EncodedAudioChunk({ type: chunk.type, timestamp: chunk.timestamp, duration: chunk.duration, data }), m); } }); } };
     const { renderMusic } = await import('./js/music.js'), v = await import('./js/video.js');
     const audio = await renderMusic({ per: 2.7, cards: 4, endHold: 2, seed: kind });
-    const t = await v.musicTrack(audio, await v.audioConfig(audio));
+    const ac = await v.audioConfig(audio);
+    if (kind === 'adts' && ac.kind !== 'aac') return 'no-aac';
+    const t = await v.musicTrack(audio, ac);
     return t && { checked: t.checked, first: t.chunks[0].data[0], desc: [...t.description] };
   }, [kind, broken[kind].toString()]);
   const fixed = await run('adts');
-  ok(fixed && fixed.checked && fixed.first !== 0xFF && fixed.desc.join() === '17,144', `frames with ADTS headers and a wrong config are repaired and checked by decoding (${JSON.stringify(fixed)})`);
+  // Chromium on Linux (GitHub's test machines) has no AAC encoder and writes Opus, which has no ADTS to go wrong.
+  if (fixed === 'no-aac') console.log('  (this browser writes Opus music, not AAC: skipped the ADTS repair check)');
+  else ok(fixed && fixed.checked && fixed.first !== 0xFF && fixed.desc.join() === '17,144', `frames with ADTS headers and a wrong config are repaired and checked by decoding (${JSON.stringify(fixed)})`);
   ok(await run('garbage') === null, 'music that decodes to nothing is left out, so the video is silent instead of noisy');
   await bctx.close();
 }
