@@ -92,20 +92,21 @@ const webp = await banner.evaluate(async b64 => {
 await writeFile(OUT + 'banner.webp', Buffer.from(webp.split(',')[1], 'base64'));
 
 // The big "Try it" button under the banner (docs/media/try-it.webp), in the site's own button style, so
-// nobody misses that it's a live site. See-through around it, like the banner.
-const btn = await browser.newPage({ viewport: { width: 560, height: 132 }, deviceScaleFactor: 2 });
+// nobody misses that it's a live site. Same width as the banner, with its edges on the panel's edges, and
+// see-through around it.
+const btn = await browser.newPage({ viewport: { width: 1000, height: 132 }, deviceScaleFactor: 2 });
 await btn.goto(`${base}/robots.txt`);
 await btn.setContent(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${base}/css/site.css">
 <style>
-  html,body{margin:0;background:transparent!important;width:560px;height:132px;overflow:hidden}
-  .ti-go{position:absolute;left:8px;top:8px;width:534px;height:106px;box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:0 26px;
+  html,body{margin:0;background:transparent!important;width:1000px;height:132px;overflow:hidden}
+  .ti-go{position:absolute;left:10px;top:8px;width:972px;height:108px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:22px;padding:0 30px;
     background:#ffe14d;color:#16130d;border:3px solid #16130d;border-radius:999px;box-shadow:8px 8px 0 #ff4a1c}
-  .ti-go img{width:58px;height:58px;flex:none}
-  .ti-t{font:800 27px/1.05 Unbounded,sans-serif;letter-spacing:-.3px}
-  .ti-s{margin-top:7px;font:700 16px/1 Figtree,sans-serif;opacity:.8}
-  .ti-arrow{margin-left:auto;flex:none;width:52px;height:52px;border-radius:50%;background:#16130d;color:#ffe14d;display:grid;place-items:center;font:800 30px/1 Figtree,sans-serif}
+  .ti-go img{width:66px;height:66px;flex:none}
+  .ti-t{font:800 34px/1.05 Unbounded,sans-serif;letter-spacing:-.3px}
+  .ti-s{margin-top:7px;font:700 18px/1 Figtree,sans-serif;opacity:.8}
+  .ti-arrow{margin-left:14px;flex:none;width:52px;height:52px;border-radius:50%;background:#16130d;color:#ffe14d;display:grid;place-items:center;font:800 30px/1 Figtree,sans-serif}
 </style>
-<div class="ti-go"><img src="${base}/img/mark.svg" alt=""><div><div class="ti-t">Try it free</div><div class="ti-s">chatawards.lol · no sign-up · phone or laptop</div></div><div class="ti-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffe14d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div></div>`);
+<div class="ti-go"><img src="${base}/img/mark.svg" alt=""><div><div class="ti-t">Try it free at chatawards.lol</div><div class="ti-s">No sign-up · on your phone or laptop · your chat never leaves it</div></div><div class="ti-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffe14d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div></div>`);
 await btn.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode())); });
 const bpng = await btn.screenshot({ omitBackground: true });
 const bwebp = await btn.evaluate(async b64 => {
