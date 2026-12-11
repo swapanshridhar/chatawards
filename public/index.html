@@ -111,6 +111,27 @@
   </div>
 </section>
 
+<section class="band globe-band" id="globe" aria-labelledby="gl-h">
+  <div class="sec-head">
+    <h2 id="gl-h">Every group, everywhere.</h2>
+    <p>Spin the globe and tap a pin. Each pin is a made-up group with the awards it would get: a trip to Goa, a dorm in Boston, a family in Lagos.</p>
+  </div>
+  <div class="gl">
+    <div class="gl-stage" id="gl-stage" role="group" aria-label="Globe of made-up example groups. Drag to spin, or tab through the pins."></div>
+    <div class="gl-panel" id="gl-panel" aria-live="polite" hidden>
+      <div class="gl-card"><div class="gl-slot" id="gl-card"></div></div>
+      <div class="gl-info">
+        <p class="gl-place"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span id="gl-place"></span></p>
+        <h3 id="gl-group"></h3>
+        <p class="gl-meta" id="gl-meta"></p>
+        <p class="gl-tag">Made-up group</p>
+        <div class="row"><button class="btn" type="button" id="gl-watch">Watch their awards</button><a class="btn alt" href="#make">Make your group's</a></div>
+      </div>
+    </div>
+  </div>
+  <p class="small gl-note">Every group, name and message on the globe is made up. Your own chat never shows up here.</p>
+</section>
+
 <section class="band" id="make" aria-labelledby="make-h">
   <div class="sec-head">
     <h2 id="make-h">Make your group's cards</h2>
@@ -267,7 +288,7 @@
         <ul>
           <li><b>Your browser enforces it.</b> This page is served with <code>Content-Security-Policy: connect-src 'self'</code>. That tells your browser to refuse any connection this page tries to make to another address. Read the response headers yourself, or open your browser's network tab while you make your cards: the only requests you'll see are one-word counts to this site (see below).</li>
           <li><b>No backend exists to upload to.</b> Chat Awards is static files on a CDN, with no account system and no AI model. Nothing about your chat or its people is ever sent anywhere.</li>
-          <li><b>Only a few things are counted.</b> To know if anyone uses it, the page tells this site when it is opened, when a chat is opened, when cards are saved or shared, when a video is made or saved, when "Watch a sample" is tapped, and when someone leaves Instagram's or Facebook's built-in browser with the buttons for that. It sends just that one word, plus two labels for the kind of phone (Android, iPhone, laptop) and the browser (Chrome, Safari, Instagram's built-in one…), worked out on the device. Cloudflare adds the country, and the site keeps daily totals. No names, no messages, no group size, no IP address, no ID and no cookies. Nothing done in the sample is counted, only that it was opened.</li>
+          <li><b>Only a few things are counted.</b> To know if anyone uses it, the page tells this site when it is opened, when a chat is opened, when cards are saved or shared, when a video is made or saved, when a made-up sample group is watched ("Watch a sample" or a pin on the globe), and when someone leaves Instagram's or Facebook's built-in browser with the buttons for that. It sends just that one word, plus two labels for the kind of phone (Android, iPhone, laptop) and the browser (Chrome, Safari, Instagram's built-in one…), worked out on the device. Cloudflare adds the country, and the site keeps daily totals. No names, no messages, no group size, no IP address, no ID and no cookies. Nothing done in the sample is counted, only that it was opened.</li>
           <li><b>Gigabyte exports never load into memory.</b> A &ldquo;with media&rdquo; export can be several GB. The zip's central directory is read from the end of the file and only the chat text is sliced out, so your photos are never opened.</li>
           <li><b>The video is made on your device.</b> Each card is drawn to a canvas and encoded to H.264 at 720&times;1280 with WebCodecs, falling back to MediaRecorder where that is missing. The music is generated in the browser, so there are no audio files to fetch.</li>
           <li><b>The cards are HTML.</b> They are laid out at 360&times;640 and rendered to 1080&times;1920 images in the page with html2canvas. No image is sent anywhere to be made.</li>
@@ -335,6 +356,7 @@
     <button type="button" class="btn lemon" id="pshare">Share</button>
     <button type="button" class="btn alt-ink" id="psave">Save image</button>
     <button type="button" class="btn alt-ink" id="pvideo" hidden>Video</button>
+    <button type="button" class="btn lemon" id="pmake">Make your group's</button>
   </div>
 </div>
 

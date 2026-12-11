@@ -10,7 +10,7 @@ export const MEANING = {
   cards: 'cards were saved or shared (once per chat)',
   video: 'a video was made',
   video_saved: 'a finished video was downloaded or shared (once per video)',
-  sample: 'Watch a sample was tapped (once per page load)',
+  sample: 'A made-up sample group was watched: Watch a sample, or Watch their awards on the globe (once per page load)',
   leave: "in Instagram's or Facebook's browser, Open in your browser or Send me the link on WhatsApp was tapped (once per page load)",
   byDevice: 'kind of phone: android, iphone, laptop (any computer) or other',
   byBrowser: 'browser: chrome, safari, samsung, firefox, instagram or facebook (their built-in browsers) or other',

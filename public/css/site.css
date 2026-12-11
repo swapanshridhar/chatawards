@@ -567,6 +567,49 @@ p{margin:0}
   .foot-follow .reach{grid-template-columns:1fr;justify-items:center}
   .foot-follow .reach .tag,.foot-follow .contact{grid-column:1;justify-self:center}
 }
+
+/* Globe of made-up example groups: a sticker globe on the left, the chosen pin's card on the right. */
+.globe-band{--gl-sea:#16130d;--gl-land:#ffe14d;--gl-line:var(--line);overflow:hidden}
+/* Always light, even in dark mode: the ink globe only reads as a sticker on a bright band (on a dark page it vanished).
+   Setting the light colours here makes the text, buttons and card shadows inside follow too, like the tomato band. */
+.globe-band{--bg:#ffe14d;--fg:#16130d;--paper:#fffdf5;--soft:#5a5034;--line:#16130d;color-scheme:light;background:var(--lemon);color:var(--ink)}
+.gl{display:grid;grid-template-columns:minmax(0,560px) minmax(0,420px);justify-content:center;align-items:center;gap:clamp(24px,4vw,64px)}
+.gl-stage{position:relative;isolation:isolate;width:100%;aspect-ratio:1;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.gl-stage.drag{cursor:grabbing}
+.gl-stage canvas{position:absolute;left:0;top:0;display:block}
+.gl-pins{position:absolute;inset:0}
+.gl-pin{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;display:grid;place-items:center;border-radius:50%;border:2px solid #16130d;background:#fff3c4;box-shadow:2px 2px 0 #16130d;cursor:pointer;transition:opacity .25s,background .15s;-webkit-tap-highlight-color:transparent}
+.gl-pin.back{opacity:0;pointer-events:none}
+.gl-pin-e{display:grid;place-items:center}
+.gl-pin:hover,.gl-pin:focus-visible{background:#fff;z-index:9999!important}
+.gl-pin:focus-visible{outline:3px solid #ff4a1c;outline-offset:2px}
+.gl-pin.on{background:#ff4a1c;box-shadow:3px 3px 0 #16130d}
+.gl-pin-l{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;white-space:nowrap;padding:2px 9px;border-radius:999px;background:#16130d;color:#fff3c4;font:700 13px/1.5 var(--t);opacity:0;pointer-events:none;transition:opacity .15s}
+.gl-pin:hover .gl-pin-l,.gl-pin:focus-visible .gl-pin-l,.gl-pin.on .gl-pin-l{opacity:1}
+.gl-panel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.gl-card{--gk:.5}
+.gl-slot{position:relative;width:calc(360px*var(--gk));height:calc(640px*var(--gk));border-radius:calc(22px*var(--gk));box-shadow:5px 5px 0 var(--line);overflow:hidden}
+.gl-slot>.card{position:absolute;left:0;top:0;transform:scale(var(--gk));transform-origin:0 0}
+.gl-info{display:grid;gap:10px;justify-items:start}
+.gl-info h3{font-size:clamp(22px,2.4vw,30px)}
+.gl-place{display:flex;align-items:center;gap:6px;margin:0;font-weight:800;color:var(--tomato)}
+.gl-meta{margin:0;color:var(--soft)}
+.gl-tag{margin:0;padding:2px 10px;border-radius:999px;border:1.5px solid var(--line);font-size:13px;font-weight:700}
+.gl-info .row{margin-top:6px}
+.gl-note{text-align:center;margin-top:clamp(20px,3vw,36px)}
+@media (max-width:900px){
+  .gl{grid-template-columns:minmax(0,520px)}
+  .gl-stage{max-width:520px;margin:0 auto}
+}
+@media (max-width:520px){
+  .gl-card{--gk:.38}
+  .gl-panel{gap:16px;align-items:start}
+  .gl-info .row .btn{padding-left:16px;padding-right:16px}
+  .gl-pin{width:30px;height:30px;margin:-15px 0 0 -15px}
+  .gl-pin svg{width:17px;height:17px}
+}
+/* The player showing a globe group: no saving or sharing someone else's made-up cards, just the way to make your own. */
+.player:not(.borrowed) #pmake,.player.borrowed #pshare,.player.borrowed #psave,.player.borrowed #pvideo{display:none}
 /* Laptops: the footer's top row is three columns, so the byline sits on the page's centre line, the same line
    as the Follow button under it, however wide the logo and the links are. */
 @media (min-width:1000px){

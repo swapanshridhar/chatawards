@@ -8,6 +8,7 @@ const GROUPS = groupsFor(region); // sample groups with names from the visitor's
 import { chatFromZip, cardToBlob, zipFiles, canShareFiles, shareFiles, saveFile, loadScript } from './exporter.js';
 import { canVideo, likelyMp4 } from './video.js';
 import { VIDEO_CARDS } from './highlights.js';
+import { PLACES, VIEW, ICONS, placeGroup, pinCards } from './places.js';
 
 const $ = id => document.getElementById(id);
 const YEAR = new Date().getFullYear();
@@ -22,7 +23,7 @@ const ICON = {
 // kind of phone and the browser, are sent, to this site, never anything about the chat or its people.
 // The labels are worked out here from the browser's name; the name itself is never sent. A visit counts once per page load. Nothing done with
 // the sample chat counts, and saving or sharing cards counts once per chat however many are saved.
-// sample (Watch a sample tapped) and leave (a button to get out of Instagram's or Facebook's browser tapped)
+// sample (Watch a sample, or a globe pin's Watch their awards, tapped) and leave (a button to get out of Instagram's or Facebook's browser tapped)
 // count once per page load, to show where people from those apps stop.
 const COUNTED = { visit: 'visit', open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video', video_saved: 'video_saved', sample: 'sample', leave: 'leave' };
 const ONCE = new Set();
@@ -150,7 +151,7 @@ function pShow(i) {
   countUp(pslot);
   [...$('psegs').children].forEach((el, j) => { el.classList.toggle('done', j < pi); el.firstChild.style.width = j < pi ? '100%' : '0'; });
   pElapsed = 0; pStart = performance.now();
-  go(pi, false);
+  if (!borrowed) go(pi, false); // a globe group leaves your own cards where they were
 }
 function countUp(root) {
   if (reduced) return;
@@ -201,6 +202,7 @@ function openPlayer(start = 0) {
 }
 function closePlayer() {
   player.hidden = true;
+  if (borrowed) { CARDS = borrowed.cards; state.group = borrowed.group; borrowed = null; player.classList.remove('borrowed'); }
   document.body.style.overflow = '';
   cancelAnimationFrame(pRaf);
   if (lastFocus) lastFocus.focus();
@@ -247,6 +249,53 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hush(
 addEventListener('pagehide', hush);
 $('play').onclick = () => openPlayer(cur);
 $('hero-sample').onclick = () => { track('sample'); if (!state.sample) loadSample(); openPlayer(0); };
+
+/* ---------- globe of made-up example groups ---------- */
+// A pin's group is built on the phone like the sample, the first time it's tapped. Watching it borrows the
+// player: your own cards (or the sample) are put back untouched when it closes, and nothing is counted
+// but the one "sample" word that Watch a sample also sends.
+let borrowed = null, pinNow = null, globe = null;
+const pinCache = new Map();
+function pinGroup(p) {
+  if (!pinCache.has(p.id)) {
+    const g = placeGroup(p, region), PS = analyze(parse(makeChat(g, YEAR)), YEAR);
+    pinCache.set(p.id, { g, S: PS, cards: pinCards(PS, { group: g.group, host: SITE.display }) });
+  }
+  return pinCache.get(p.id);
+}
+function pinShow(id, tapped = false) {
+  const p = PLACES.find(q => q.id === id);
+  if (!p) return;
+  const { g, S: PS, cards } = pinGroup(p);
+  pinNow = p;
+  $('gl-card').innerHTML = (cards.find(c => c.key === p.card) || cards[0]).html;
+  $('gl-place').textContent = p.place;
+  $('gl-group').textContent = g.group;
+  $('gl-meta').textContent = `${PS.people.length} people · ${fmt(PS.total)} messages in ${YEAR}`;
+  $('gl-panel').hidden = false;
+  // Phones: the card sits under the globe, so bring it into view after a tap (only as far as needed).
+  if (tapped && matchMedia('(max-width: 900px)').matches) $('gl-panel').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+}
+$('gl-watch').onclick = () => {
+  if (!pinNow) return;
+  track('sample');
+  const { g, cards } = pinGroup(pinNow);
+  if (!borrowed) borrowed = { cards: CARDS, group: state.group };
+  CARDS = cards; state.group = g.group;
+  player.classList.add('borrowed');
+  openPlayer(0);
+};
+$('pmake').onclick = () => { closePlayer(); $('make').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); };
+// The globe's code and land map load only when the section is close to the screen.
+new IntersectionObserver(async ([e], obs) => {
+  if (!e.isIntersecting || globe) return;
+  obs.disconnect();
+  const { makeGlobe } = await import('./globe.js');
+  const pins = PLACES.map(p => { const g = placeGroup(p, region); return { id: p.id, lat: p.lat, lon: p.lon, label: p.place, name: g.group, icon: ICONS[p.kind] }; });
+  globe = makeGlobe($('gl-stage'), { pins, view: VIEW[region] || VIEW.in, onPick: id => pinShow(id, true) });
+  const first = PLACES.find(p => p.region === region && p.kind === 'goa') || PLACES[0];
+  globe.select(first.id); pinShow(first.id);
+}, { rootMargin: '600px 0px' }).observe($('globe'));
 
 /* ---------- loading a chat ---------- */
 const status = (t, err) => { $('status').textContent = t; $('status').classList.toggle('err', !!err); };

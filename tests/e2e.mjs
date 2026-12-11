@@ -120,6 +120,28 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(700);
 await page.screenshot({ path: OUT + 'desktop-steps.png', fullPage: true });
 
+// The globe of made-up groups: a pin shows its card, Watch borrows the player, and your own chat comes back untouched.
+const mine = async () => page.evaluate(() => ({ count: document.getElementById('count').textContent, slide: document.querySelector('.slide').innerText.slice(0, 60), names: document.querySelectorAll('#me option').length }));
+const own = await mine();
+await page.locator('#globe').scrollIntoViewIfNeeded();
+await page.waitForFunction(() => document.querySelectorAll('.gl-pin').length === 35 && !document.getElementById('gl-panel').hidden);
+await page.waitForTimeout(1500);
+ok(await page.locator('.gl-pin:not(.back)').count() >= 8, 'the globe draws its pins, with the ones round the back hidden');
+ok(await page.locator('#gl-stage canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) n++; return n > 200; }), 'the globe is drawn on its canvas');
+await page.locator('.gl-pin[data-id="eu-hostel"]').evaluate(b => b.click());
+await page.waitForTimeout(300);
+ok(await page.textContent('#gl-place') === 'Paris' && await page.textContent('#gl-group') === groupsFor('eu').hostel.group && await page.locator('#gl-card .card').count() === 1, 'tapping a pin shows that place, its group and one of its cards');
+await page.screenshot({ path: OUT + 'globe-desktop.png' });
+await page.click('#gl-watch');
+await page.waitForSelector('#player:not([hidden])');
+ok(await page.textContent('#pgroup') === groupsFor('eu').hostel.group && await page.locator('#pmake').isVisible() && await page.locator('#pshare').isHidden() && await page.locator('#psave').isHidden(),
+  'Watch their awards plays that group, with "Make your group\'s" in place of share and save');
+await page.keyboard.press('ArrowRight'); await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+const back = await mine();
+ok(JSON.stringify(back) === JSON.stringify(own), `closing it leaves your own chat's cards exactly as they were (${back.count})`);
+ok(counts.join() === 'visit,sample,open', `watching a globe group sends nothing new: "sample" was already counted (${counts.join()})`);
+
 // Guided steps: after the upload, step 3 is the step to do now, step 2 is ticked, step 4 waits.
 const cls = (id, c) => page.locator('#' + id).evaluate((e, c) => e.classList.contains(c), c);
 ok(await cls('step3', 'current') && await cls('step4', 'waiting') && await cls('drop', 'done') && !(await cls('drop', 'current')),
@@ -486,6 +508,11 @@ for (const [r, timezoneId] of Object.entries(ZONES)) {
     ok(!leak.length, `${r}: no Indian sample names on the cards` + (leak.length ? ': ' + leak.join(', ') : ''));
     ok(!/\b(yaar|bhai|kya|nahi|Doordarshan)\b/i.test(info.cards), `${r}: no Hinglish on the cards`);
   }
+  await p.locator('#globe').scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => !document.getElementById('gl-panel').hidden);
+  await p.waitForTimeout(2200);
+  const gl = await p.evaluate(() => ({ group: document.getElementById('gl-group').textContent, on: document.querySelector('.gl-pin.on')?.dataset.id, front: !document.querySelector('.gl-pin.on')?.classList.contains('back') }));
+  ok(gl.on === `${r}-goa` && gl.group === G.goa.group && gl.front, `${r}: the globe turns to ${r} and starts on ${G.goa.group}`);
   await p.screenshot({ path: OUT + `region-${r}.png` });
   await rctx.close();
 }

@@ -1,6 +1,6 @@
 // Chat Awards service worker: offline support and the Android share target.
 // Bump VERSION on every deploy that changes files (npm run release does it for you).
-const VERSION = 'chatawards-202612111914';
+const VERSION = 'chatawards-202612112111';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'terms.html', '404.html', 'manifest.webmanifest',
   'css/site.css',
@@ -12,6 +12,7 @@ const SHELL = [
   'fonts/figtree-latin-400-normal.woff2', 'fonts/figtree-latin-600-normal.woff2', 'fonts/figtree-latin-700-normal.woff2', 'fonts/figtree-latin-800-normal.woff2',
   'img/favicon.svg', 'img/icon-192.png',
   'js/region.js', 'img/mark.svg', 'img/swapan.webp',
+  'js/places.js', 'js/globe.js', 'js/globe-points.js', 'js/globe-land.js',
 ];
 
 self.addEventListener('install', e => {
