@@ -24,6 +24,7 @@ body:
     attributes:
       label: Where did it happen?
       options:
+        - Pick one
         - Opening or reading the chat file
         - Story cards
         - Your own card or the player cards
@@ -51,6 +52,7 @@ body:
     attributes:
       label: What were you using?
       options:
+        - Pick one
         - iPhone
         - Android phone
         - iPad or tablet
@@ -64,6 +66,7 @@ body:
       label: Which browser?
       description: If you opened the link from inside Instagram, Facebook or another app, pick that one.
       options:
+        - Pick one
         - Safari
         - Chrome
         - Samsung Internet
@@ -80,6 +83,7 @@ body:
     attributes:
       label: Where was the chat exported from?
       options:
+        - Pick one
         - WhatsApp on iPhone
         - WhatsApp on Android
         - Not sure
