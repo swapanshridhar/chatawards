@@ -43,8 +43,10 @@ const social = mine.length ? `<span class="me"> ${sep('(')}${mine.join(sep(' | '
 const ig = brandInstagram ? `https://www.instagram.com/${esc(brandInstagram)}` : '';
 // YouTube is a quiet text link under it: Instagram is where people tag us and where the ads and reels point.
 const yt = brandYoutube ? `<p class="small">Videos on <a href="${esc(brandYoutube)}" target="_blank" rel="noopener">YouTube</a></p>` : '';
+// Contact sits on the tag line's row at the right edge, under Privacy and Terms. The envelope is an inline SVG, so no request.
+const mail = `<p class="contact"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contact: <a href="mailto:${esc(contact)}">${esc(contact)}</a></p>`;
 const brand = brandInstagram
-  ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><p class="tag">Posting your cards? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>${yt}`
+  ? `<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Follow @${esc(brandInstagram)} on Instagram</a><div class="reach"><p class="tag">Posting your cards or video? Tag <a href="${ig}" target="_blank" rel="noopener">@${esc(brandInstagram)}</a></p>${mail}</div>${yt}`
   : '<!-- TODO: the site\'s own Instagram. Set it with: npm run configure -- --brand-instagram handle -->';
 // User first (the group is the star), and "built" so the author is clearly the builder.
 // Open source: the strongest privacy proof there is, so say it where people finish reading.
