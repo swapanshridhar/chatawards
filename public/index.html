@@ -47,13 +47,6 @@
   <p>Who's your group's Night Owl? Hand out your WhatsApp group's <span class="yr">2026</span> awards in under a minute. Free. <a href="#make">Make yours</a></p>
 </div>
 
-<div class="inapp" id="inapp" role="note" hidden>
-  <p id="inapp-text"></p>
-  <a class="btn" id="inapp-open" hidden>Open in your browser</a>
-  <p class="inapp-or" id="inapp-or" hidden></p>
-  <button class="inapp-x" type="button" id="inapp-x" aria-label="Close this tip">×</button>
-</div>
-
 <header class="nav">
   <a class="brand" href="#top" aria-label="Chat Awards home"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>Chat Awards</span></a>
   <nav aria-label="Main">
@@ -126,6 +119,11 @@
   <div class="flow">
     <div class="sticker step current" id="step1">
       <div class="step-h"><span class="num">1</span><h3>Export the chat from WhatsApp</h3></div>
+      <div class="inapp" id="inapp" role="note" hidden>
+        <p id="inapp-text"></p>
+        <div class="inapp-btns"><a class="btn" id="inapp-open" hidden>Open in your browser</a><a class="btn alt" id="inapp-wa">Send me the link on WhatsApp</a></div>
+        <p class="inapp-or" id="inapp-or"></p>
+      </div>
       <div class="seg tabs" role="group" aria-label="Your device">
         <button type="button" id="t-ios" aria-pressed="true">iPhone</button>
         <button type="button" id="t-and" aria-pressed="false">Android</button>
@@ -269,7 +267,7 @@
         <ul>
           <li><b>Your browser enforces it.</b> This page is served with <code>Content-Security-Policy: connect-src 'self'</code>. That tells your browser to refuse any connection this page tries to make to another address. Read the response headers yourself, or open your browser's network tab while you make your cards: the only requests you'll see are one-word counts to this site (see below).</li>
           <li><b>No backend exists to upload to.</b> Chat Awards is static files on a CDN, with no account system and no AI model. Nothing about your chat or its people is ever sent anywhere.</li>
-          <li><b>Only a few things are counted.</b> To know if anyone uses it, the page tells this site when it is opened, when a chat is opened, when cards are saved or shared, and when a video is made or saved. It sends just that one word, plus two labels for the kind of phone (Android, iPhone, laptop) and the browser (Chrome, Safari, Instagram's built-in one…), worked out on the device. Cloudflare adds the country, and the site keeps daily totals. No names, no messages, no group size, no IP address, no ID and no cookies. The sample chat is never counted.</li>
+          <li><b>Only a few things are counted.</b> To know if anyone uses it, the page tells this site when it is opened, when a chat is opened, when cards are saved or shared, when a video is made or saved, when "Watch a sample" is tapped, and when someone leaves Instagram's or Facebook's built-in browser with the buttons for that. It sends just that one word, plus two labels for the kind of phone (Android, iPhone, laptop) and the browser (Chrome, Safari, Instagram's built-in one…), worked out on the device. Cloudflare adds the country, and the site keeps daily totals. No names, no messages, no group size, no IP address, no ID and no cookies. Nothing done in the sample is counted, only that it was opened.</li>
           <li><b>Gigabyte exports never load into memory.</b> A &ldquo;with media&rdquo; export can be several GB. The zip's central directory is read from the end of the file and only the chat text is sliced out, so your photos are never opened.</li>
           <li><b>The video is made on your device.</b> Each card is drawn to a canvas and encoded to H.264 at 720&times;1280 with WebCodecs, falling back to MediaRecorder where that is missing. The music is generated in the browser, so there are no audio files to fetch.</li>
           <li><b>The cards are HTML.</b> They are laid out at 360&times;640 and rendered to 1080&times;1920 images in the page with html2canvas. No image is sent anywhere to be made.</li>

@@ -59,7 +59,8 @@ await page.screenshot({ path: OUT + 'player-desktop.png' });
 await page.keyboard.press('Escape');
 ok(await page.locator('#player').isHidden(), 'player opens from the hero and closes with Escape');
 ok(await page.locator('#me option').count() === 1, 'watching the sample adds no names to "Which one is you?"');
-ok(counts.join() === 'visit', `opening the site counts one visit, and the sample chat adds nothing (${counts.join()})`);
+await page.click('#hero-sample'); await page.waitForSelector('#player:not([hidden])'); await page.keyboard.press('Escape');
+ok(counts.join() === 'visit,sample', `opening the site counts one visit, Watch a sample counts once however often it's tapped, and nothing done in the sample counts (${counts.join()})`);
 
 // A wrong file says what's wrong in a dialog and leaves the page ready for the next file.
 const shortChat = chat.split('\n').slice(0, 6).join('\n');
@@ -79,7 +80,7 @@ for (const [file, title] of wrong) {
   await page.keyboard.press('Escape');
 }
 ok(await page.locator('#modal').isHidden() && await page.locator('#loader').isHidden() && await page.locator('#step3').evaluate(e => e.classList.contains('locked')), 'after wrong files the dialog closes, nothing is half-loaded and steps 3 and 4 stay locked');
-ok(counts.join() === 'visit', 'wrong files are never counted');
+ok(counts.join() === 'visit,sample', 'wrong files are never counted');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null), (async () => { await page.setInputFiles('#file', wrong[0][0]); await page.waitForSelector('#m-another'); await page.click('#m-another'); })()]);
 ok(!!chooser, '"Choose another file" opens the file picker again');
 await page.keyboard.press('Escape');
@@ -93,7 +94,7 @@ await page.waitForTimeout(900);
 ok((await page.inputValue('#gname')) === 'Hostel 4B', 'big zip read via its directory; group name taken from the file name');
 ok(await page.locator('#player').isHidden(), 'after the upload no fullscreen player covers the choices');
 await page.waitForTimeout(300);
-ok(counts.join() === 'visit,open', `opening a real chat sends one anonymous count, just the word "open" (${counts.join()})`);
+ok(counts.join() === 'visit,sample,open', `opening a real chat sends one anonymous count, just the word "open" (${counts.join()})`);
 ok(!(await page.locator('#step3').evaluate(e => e.classList.contains('locked'))) && await page.locator('#me option').count() === 8 && (await page.locator('#loaded').innerText()).includes('Hostel 4B'),
   'after the upload, steps 3 and 4 open with the chat\'s own 7 names');
 ok(await page.locator('#step3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'the upload lands on step 3, the choices');
@@ -208,7 +209,7 @@ await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: t
 const pausedHidden = await page.evaluate(() => window.__pauses);
 await page.evaluate(() => dispatchEvent(new Event('pagehide')));
 ok(pausedHidden >= 1 && await page.evaluate(() => window.__pauses) >= 2, 'the video preview pauses when the page is hidden or left');
-ok(counts.join() === 'visit,open,cards,video,video_saved', `saving cards counts once per chat; a finished video counts as made, then saved when downloaded; a cancelled one is not counted (${counts.join()})`);
+ok(counts.join() === 'visit,sample,open,cards,video,video_saved', `saving cards counts once per chat; a finished video counts as made, then saved when downloaded; a cancelled one is not counted (${counts.join()})`);
 ok(countBodies.every(b => / laptop chrome$/.test(b)), `each count carries only the phone and browser labels (${countBodies[0]})`);
 ok(offSite.length === 0, 'the page made no request to any other address' + (offSite.length ? ': ' + offSite.slice(0, 3).join(' ') : ''));
 try { // check the file with ffprobe when it's installed (test Chromium can't play H.264)
@@ -305,14 +306,24 @@ for (const [name, dev, userAgent, want] of [
   const shown = await ip.locator('#inapp').isVisible();
   if (!want) { ok(!shown, `${name}: no in-app browser tip`); await ictx.close(); continue; }
   const text = await ip.locator('#inapp').innerText();
-  ok(shown && text.includes(`inside ${want.app}`) && text.includes(want.where), `${name}: a tip says how to leave ${want.app}'s browser ("${want.where}")`);
+  ok(shown && text.includes(`in ${want.app}'s browser`) && text.includes(want.where), `${name}: a tip says how to leave ${want.app}'s browser ("${want.where}")`);
+  ok(await ip.locator('#step1 #inapp').count() === 1, `${name}: the tip sits in step 1, not across the top of the page`);
+  const wa = await ip.locator('#inapp-wa').getAttribute('href');
+  const waOk = dev === 'Pixel 7'
+    ? /^intent:\/\/send\?text=[^#]+#Intent;scheme=whatsapp;package=com\.whatsapp;S\.browser_fallback_url=https%3A%2F%2Fwa\.me%2F%3Ftext%3D[^;]+;end$/.test(wa)
+    : /^https:\/\/wa\.me\/\?text=/.test(wa);
+  ok(waOk && await ip.locator('#inapp-wa').isVisible() && decodeURIComponent(wa).includes(new URL(base).origin + '/'),
+    `${name}: a Send me the link on WhatsApp button opens WhatsApp with this page's address`);
+  // Tapping a way out counts one "leave" per page load (the navigation itself is stopped here).
+  await ip.evaluate(() => { for (const id of ['inapp-wa', 'inapp-open']) { const a = document.getElementById(id); a.addEventListener('click', e => e.preventDefault()); a.click(); a.click(); } });
+  await ip.waitForTimeout(200);
+  const kind = `${dev === 'Pixel 7' ? 'android' : 'iphone'} ${want.app.toLowerCase()}`;
+  ok(sent.filter(x => x.startsWith('leave')).join() === `leave ${kind}`, `${name}: leaving the in-app browser counts once, as "leave ${kind}" (${sent.join(' | ')})`);
   const href = await ip.locator('#inapp-open').getAttribute('href');
   ok(want.button ? (await ip.locator('#inapp-open').isVisible()) && /^intent:\/\/localhost:\d+\/#Intent;scheme=https;S\.browser_fallback_url=[^;]+;end$/.test(href) && !href.includes('package=') : await ip.locator('#inapp-open').isHidden(),
     want.button ? `${name}: an Open in your browser button opens this page in the phone's default browser` : `${name}: no Chrome button on iPhone`);
   if (want.button) ok((await ip.locator('#and-how').innerText()).includes("can't install it"), `${name}: the Android step 1 says to switch browsers first`);
   if (dev === 'Pixel 7' && want.app === 'Instagram') await ip.locator('#inapp').screenshot({ path: OUT + 'inapp-instagram.png' });
-  await ip.click('#inapp-x');
-  ok(await ip.locator('#inapp').isHidden(), `${name}: the tip closes`);
   const over = await ip.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(over <= 0, `${name}: no sideways scroll with the tip`);
   await ictx.close();

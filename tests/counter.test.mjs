@@ -59,12 +59,13 @@ test('counts exactly the five events, as daily totals by country, phone and brow
   assert.deepEqual(Object.fromEntries(db.rows), {
     [`${day}|visit|IN|android|chrome`]: 1, [`${day}|open|IN|android|chrome`]: 2, [`${day}|cards|IN|android|chrome`]: 1,
     [`${day}|video|IN|android|chrome`]: 1, [`${day}|video_saved|IN|android|chrome`]: 1,
+    [`${day}|sample|IN|android|chrome`]: 1, [`${day}|leave|IN|android|chrome`]: 1,
     [`${day}|open|IN|iphone|instagram`]: 1, [`${day}|open|IN|unknown|unknown`]: 1,
   });
   assert.equal(db.sql.filter(q => q.startsWith('CREATE')).length, 2, 'the tables are created once, not per request');
 });
 
-test('ignores anything that is not one of the five words', async () => {
+test('ignores anything that is not one of the seven words', async () => {
   for (const body of ['', 'cards_made', 'share', 'open please', 'open android', 'open android chrome extra', 'open ipad chrome', 'open android Mozilla/5.0',
     'open android  chrome', '{"event":"open","name":"Priya"}', 'x'.repeat(5000)]) {
     assert.equal(await countOf(req(body)), null, body.slice(0, 30));
@@ -104,14 +105,14 @@ test('totals are hidden without the right key', async () => {
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const body = await res.json();
   assert.deepEqual(body.allTime, { open: 1, cards: 1 });
-  assert.deepEqual(body.byCountry.IN, { visit: 0, open: 1, cards: 0, video: 0, video_saved: 0 });
-  assert.deepEqual(body.byDevice.android, { visit: 0, open: 1, cards: 0, video: 0, video_saved: 0 });
-  assert.deepEqual(body.byBrowser.chrome, { visit: 0, open: 0, cards: 1, video: 0, video_saved: 0 });
+  assert.deepEqual(body.byCountry.IN, { visit: 0, open: 1, cards: 0, video: 0, video_saved: 0, sample: 0, leave: 0 });
+  assert.deepEqual(body.byDevice.android, { visit: 0, open: 1, cards: 0, video: 0, video_saved: 0, sample: 0, leave: 0 });
+  assert.deepEqual(body.byBrowser.chrome, { visit: 0, open: 0, cards: 1, video: 0, video_saved: 0, sample: 0, leave: 0 });
   assert.deepEqual(Object.keys(body.byBrowser).sort(), ['chrome', 'instagram']);
-  assert.equal(Object.keys(body.meaning).join(), 'visit,open,cards,video,video_saved,byDevice,byBrowser,unknown');
+  assert.equal(Object.keys(body.meaning).join(), 'visit,open,cards,video,video_saved,sample,leave,byDevice,byBrowser,unknown');
 });
 
-test('the app sends only the event word and the two labels, only to this site, and nothing for the sample but the visit', () => {
+test('the app sends only the event word and the two labels, only to this site, and nothing from the sample but the visit, the sample tap and leaving an in-app browser', () => {
   const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
   const beacons = app.match(/sendBeacon\([^)]*\)/g) || [];
   assert.deepEqual(beacons, ["sendBeacon('/api/count', `${ev} ${DEVICE} ${BROWSER}`)"]);
@@ -119,7 +120,10 @@ test('the app sends only the event word and the two labels, only to this site, a
   const labels = name => [...app.match(new RegExp(`const ${name} = ([^;]+);`))[1].matchAll(/'([a-z]+)'/g)].map(m => m[1]);
   assert.deepEqual([...new Set(labels('DEVICE'))].sort(), [...DEVICES].sort());
   assert.deepEqual([...new Set(labels('BROWSER'))].sort(), [...BROWSERS].sort());
-  assert.match(app, /if \(!ev \|\| \(state\.sample && ev !== 'visit'\) \|\| navigator\.onLine === false\) return;/, 'only a visit counts while the sample is showing');
+  assert.match(app, /if \(!ev \|\| \(state\.sample && !\['visit', 'sample', 'leave'\]\.includes\(ev\)\) \|\| navigator\.onLine === false\) return;/, 'while the sample is showing, only a visit, the sample tap and leaving count');
+  // Every word the page can send is one the counter accepts, and nothing else.
+  const sent = [...new Set([...app.match(/const COUNTED = \{([^}]+)\}/)[1].matchAll(/: '([a-z_]+)'/g)].map(m => m[1]))].sort();
+  assert.deepEqual(sent, [...EVENTS].sort());
   assert.doesNotMatch(app, /\bfetch\(\s*['"`]https?:/);
   const routes = JSON.parse(readFileSync(new URL('../public/_routes.json', import.meta.url), 'utf8'));
   assert.ok(routes.include.includes('/api/*'));

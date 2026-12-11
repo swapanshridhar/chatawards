@@ -1,16 +1,20 @@
-// Anonymous usage counter: visits, chats opened, card sets saved, and videos made and saved.
+// Anonymous usage counter: visits, samples watched, in-app browsers left, chats opened, card sets saved,
+// and videos made and saved.
 // The app sends the event name (see EVENTS) and two coarse labels worked out on the device: the
 // kind of phone (DEVICES) and the browser (BROWSERS), e.g. "open android chrome". Nothing about
 // the chat, the people in it or the visitor is sent or stored: no names, no message text, no group
 // size, no IP address, no browser string, no ID and no cookie. Cloudflare adds the visitor's country,
 // kept as a two-letter code. Each row is a daily total: (day, event, country, device, browser) -> n.
-// Sample chats are never counted.
+// Nothing done with the sample chat is counted, only that Watch a sample was tapped.
 // Needs a D1 database bound as COUNTS in the Pages project settings; without it, this does nothing.
 
 // visit: the site was opened. open: a chat was read (its cards are made right then).
 // cards: cards were saved or shared (once per chat). video: a video was made.
 // video_saved: a finished video was downloaded or shared (once per video).
-export const EVENTS = ['visit', 'open', 'cards', 'video', 'video_saved'];
+// sample: Watch a sample was tapped (once per page load).
+// leave: in Instagram's or Facebook's own browser, a button to open the page elsewhere (the phone's
+// browser, or WhatsApp) was tapped (once per page load).
+export const EVENTS = ['visit', 'open', 'cards', 'video', 'video_saved', 'sample', 'leave'];
 // laptop means any computer. instagram and facebook are their apps' own built-in browsers.
 export const DEVICES = ['android', 'iphone', 'laptop', 'other'];
 export const BROWSERS = ['chrome', 'safari', 'samsung', 'firefox', 'instagram', 'facebook', 'other'];

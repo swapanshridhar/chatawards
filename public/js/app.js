@@ -22,7 +22,10 @@ const ICON = {
 // kind of phone and the browser, are sent, to this site, never anything about the chat or its people.
 // The labels are worked out here from the browser's name; the name itself is never sent. A visit counts once per page load. Nothing done with
 // the sample chat counts, and saving or sharing cards counts once per chat however many are saved.
-const COUNTED = { visit: 'visit', open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video', video_saved: 'video_saved' };
+// sample (Watch a sample tapped) and leave (a button to get out of Instagram's or Facebook's browser tapped)
+// count once per page load, to show where people from those apps stop.
+const COUNTED = { visit: 'visit', open: 'open', share: 'cards', save: 'cards', save_all: 'cards', video: 'video', video_saved: 'video_saved', sample: 'sample', leave: 'leave' };
+const ONCE = new Set();
 const UA = navigator.userAgent;
 const DEVICE = /Android/i.test(UA) ? 'android' : /iPhone|iPod/.test(UA) ? 'iphone' : matchMedia('(pointer: fine)').matches ? 'laptop' : 'other';
 const BROWSER = /Instagram/.test(UA) ? 'instagram' : /FBAN|FBAV|FB_IAB/.test(UA) ? 'facebook' : /SamsungBrowser/.test(UA) ? 'samsung'
@@ -30,8 +33,9 @@ const BROWSER = /Instagram/.test(UA) ? 'instagram' : /FBAN|FBAV|FB_IAB/.test(UA)
 let countedCards = false;
 const track = name => {
   const ev = COUNTED[name];
-  if (!ev || (state.sample && ev !== 'visit') || navigator.onLine === false) return;
+  if (!ev || (state.sample && !['visit', 'sample', 'leave'].includes(ev)) || navigator.onLine === false) return;
   if (ev === 'cards') { if (countedCards) return; countedCards = true; }
+  if (ev === 'sample' || ev === 'leave') { if (ONCE.has(ev)) return; ONCE.add(ev); }
   try { navigator.sendBeacon('/api/count', `${ev} ${DEVICE} ${BROWSER}`); } catch { /* counting must never get in the way */ }
 };
 
@@ -242,7 +246,7 @@ const hush = () => { if (!player.hidden) pPause(true); document.querySelectorAll
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
 addEventListener('pagehide', hush);
 $('play').onclick = () => openPlayer(cur);
-$('hero-sample').onclick = () => { if (!state.sample) loadSample(); openPlayer(0); };
+$('hero-sample').onclick = () => { track('sample'); if (!state.sample) loadSample(); openPlayer(0); };
 
 /* ---------- loading a chat ---------- */
 const status = (t, err) => { $('status').textContent = t; $('status').classList.toggle('err', !!err); };
@@ -367,19 +371,28 @@ tab(isAndroid ? 'and' : isIOS ? 'ios' : matchMedia('(pointer: fine)').matches ? 
 const intentTo = pkg => `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;${pkg ? `package=${pkg};` : ''}S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
 const inApp = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(navigator.userAgent) ? 'Facebook' : '';
 if (inApp) {
+  // Shown at step 1, not at the top of the page: people first see what they'd get, and only meet the
+  // "leave this app" step when they set out to make their own.
+  // The WhatsApp button opens WhatsApp with this page's link ready to send to yourself (or the group).
+  // A link tapped in WhatsApp opens in the phone's own browser, and WhatsApp is where the export starts.
+  // It's an ordinary link the person taps: nothing is sent from this page.
+  const msg = encodeURIComponent(`Chat Awards: our WhatsApp group's ${new Date().getFullYear()} awards. Open this, then export the group chat: ${location.origin}/`);
+  $('inapp-wa').href = isAndroid
+    ? `intent://send?text=${msg}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(`https://wa.me/?text=${msg}`)};end`
+    : `https://wa.me/?text=${msg}`;
   if (isAndroid) {
-    $('inapp-text').innerHTML = `<b>Opened inside ${inApp}?</b> Open Chat Awards in your phone's browser to install it and save your video.`;
+    $('inapp-text').innerHTML = `<b>You're in ${inApp}'s browser.</b> It can't install Chat Awards or save your video. Open this page in your phone's browser, or send yourself the link on WhatsApp and tap it there.`;
     // No package named, so Android opens the phone's default browser (Chrome, Samsung Internet, …).
     $('inapp-open').href = intentTo('');
     $('inapp-open').hidden = false;
     $('inapp-or').innerHTML = 'Or tap <b>⋮</b> at the top right, then <b>Open in Chrome</b> (or <b>Open in browser</b>).';
-    $('inapp-or').hidden = false;
-    $('and-how').innerHTML = `: ${inApp}'s browser can't install it, so first open this page in your phone's browser with the button at the top.`;
+    $('and-how').innerHTML = `: ${inApp}'s browser can't install it, so first open this page in your phone's browser with the button above.`;
   } else {
-    $('inapp-text').innerHTML = `<b>Opened inside ${inApp}?</b> To save your video, open this page in ${isIOS ? 'Safari' : 'your browser'}: tap <b>${isIOS ? '•••' : '⋮'}</b> at the top right, then <b>Open in external browser</b>${isIOS ? ' (or <b>Open in Safari</b>)' : ''}.`;
+    $('inapp-text').innerHTML = `<b>You're in ${inApp}'s browser.</b> To save your video, open this page in ${isIOS ? 'Safari' : 'your browser'}, or send yourself the link on WhatsApp and tap it there.`;
+    $('inapp-or').innerHTML = `To open it in ${isIOS ? 'Safari' : 'your browser'}: tap <b>${isIOS ? '•••' : '⋮'}</b> at the top right, then <b>Open in external browser</b>${isIOS ? ' (or <b>Open in Safari</b>)' : ''}.`;
   }
+  $('inapp-open').onclick = $('inapp-wa').onclick = () => track('leave');
   $('inapp').hidden = false;
-  $('inapp-x').onclick = () => { $('inapp').hidden = true; };
 }
 
 let installEvt = null;

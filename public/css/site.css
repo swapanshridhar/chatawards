@@ -56,12 +56,13 @@ p{margin:0}
 :root{--gut:max(5vw,16px,calc(50% - 620px))}
 .topbar{background:var(--ink);color:var(--lemon);text-align:center;font:600 14px/1.4 var(--t);padding:10px 16px}
 .topbar a{color:var(--cream);font-weight:800;margin-left:6px}
-.inapp{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--cream);color:var(--ink);border-bottom:2px solid var(--ink);padding:10px 44px 10px 16px;position:relative;font:500 15px/1.4 var(--t);text-align:center}
+.inapp{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin:0 0 16px;font:500 15px/1.4 var(--t)}
 .inapp p{margin:0;max-width:62ch}
 .inapp-or{font-size:14px}
+.inapp-btns{display:flex;flex-wrap:wrap;gap:10px}
 #install-now,#and-chrome{display:flex;width:max-content;margin-top:10px}
 .inapp .btn{background:var(--ink);color:var(--lemon);border-color:var(--ink);box-shadow:3px 3px 0 var(--tomato)}
-.inapp-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--ink);font:700 24px/1 var(--t);cursor:pointer}
+.inapp .btn.alt{background:var(--cream);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
 .nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px var(--gut);background:var(--bg);border-bottom:2px solid transparent;transition:border-color .2s}
 .nav.stuck{border-bottom-color:var(--line)}
 .brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:800 22px/1 var(--d);letter-spacing:-.02em}
